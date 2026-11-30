@@ -1,8 +1,8 @@
-/* global jQuery, review */
+/* global jQuery, review, StoreInfo */
 
 jQuery(document).ready(function ($) {
 	const { __ } = wp.i18n;
-	const store_id = $('#store_for_rating').val();
+	const store_id = StoreInfo?.storeDetails?.storeId;
 
 	// Load Average Ratings
 	function loadAverageRatings() {

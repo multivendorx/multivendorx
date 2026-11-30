@@ -697,6 +697,7 @@ class Frontend {
 			// actually submit the login.
 			$login_form = (string) preg_replace( '/<form\b[^>]*>/i', '<div class="multivendorx-login-form">', $login_form, 1 );
 			$login_form = (string) preg_replace( '/<\/form>/i', '</div>', $login_form, 1 );
+            $login_form = (string) preg_replace( '/<input[^>]*\bname=(["\'])_wp_http_referer\1[^>]*>/i', '', $login_form );
 			?>
 			<div class="multivendorx-registration woocommerce">
             <h3><?php esc_html_e( 'Create your account', 'multivendorx' ); ?></h3>

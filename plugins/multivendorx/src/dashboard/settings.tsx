@@ -70,17 +70,22 @@ const settings: React.FC<SettingsProps> = () => {
 	// Build hash URL for a given tab
 	const prepareUrl = (tabId: string) => `#subtab=${tabId}`;
 
-	const GetForm = (currentTab: string | null): React.ReactElement | null => {
+	// A real component (not a plain function called mid-render) -- `NavigatorComponent` calls its
+	// `getForm` prop directly inside its own render pass, so a plain function here would have its
+	// hooks (and the `setSetting` dispatch below) attributed to `NavigatorComponent`'s render
+	// instead of its own, which is what previously caused a "Cannot update a component while
+	// rendering a different component" warning (`setSetting` firing synchronously mid-render).
+	// Passing `getForm={(tab) => <GetForm currentTab={tab} />}` gives this its own component
+	// instance so its hooks are scoped correctly.
+	const GetForm = ({
+		currentTab,
+	}: {
+		currentTab: string | null;
+	}): React.ReactElement | null => {
 		// get the setting context
 		const { setting, settingName, setSetting, updateSetting } =
 			useSetting();
 		const { modules } = useModules();
-
-		if (!currentTab) {
-			return null;
-		}
-
-		const settingModal = getSettingById(settingsArray, currentTab);
 
 		useEffect(() => {
 			if (setting?.country) {
@@ -92,15 +97,23 @@ const settings: React.FC<SettingsProps> = () => {
 		}, [setting?.country]);
 
 		// Ensure settings context is initialized
-		if (settingName !== currentTab) {
-			setSetting(currentTab, appLocalizer.all_store_meta || {});
-		}
+		useEffect(() => {
+			if (currentTab && settingName !== currentTab) {
+				setSetting(currentTab, appLocalizer.all_store_meta || {});
+			}
+		}, [currentTab, settingName, setSetting]);
 
 		useEffect(() => {
 			if (settingName === currentTab) {
 				appLocalizer.all_store_meta = setting;
 			}
 		}, [setting, settingName, currentTab]);
+
+		if (!currentTab) {
+			return null;
+		}
+
+		const settingModal = getSettingById(settingsArray, currentTab);
 
 		const tabComponent = applyFilters(
 			'multivendorx_setting_tab_component',
@@ -148,7 +161,9 @@ const settings: React.FC<SettingsProps> = () => {
 				<NavigatorComponent
 					settingContent={settingsArray}
 					currentSetting={currentTab}
-					getForm={GetForm}
+					getForm={(tab: string | null) => (
+						<GetForm currentTab={tab} />
+					)}
 					prepareUrl={prepareUrl}
 					appLocalizer={appLocalizer}
 					variant="settings"

@@ -105,7 +105,5 @@ if ( $is_logged_in && $store_id ) {
         <?php endif; ?>
     </div>
 
-    <input type="hidden" id="store_for_rating" value="<?php echo esc_attr( $store_id ); ?>">
-
     <div id="multivendorx-store-reviews-list"></div>
 </div>
