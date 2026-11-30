@@ -30,7 +30,7 @@ class Admin {
         // admin pages menu and submenu.
         add_action( 'admin_menu', array( $this, 'add_menus' ), 10 );
         // admin script and style.
-        add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_script' ), 20 );
+        add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_script' ), 10 );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_upgrade_menu_style' ) );
         add_filter( 'admin_multivendorx_register_styles', array( $this, 'register_upgrade_menu_style' ) );
 
