@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { getApiLink } from '@zyra/core';
+import { applyFilters } from '@wordpress/hooks';
 import {
 	ContainerComponent,
 	ColumnComponent,
@@ -69,7 +70,7 @@ const PaymentSettings: React.FC<PaymentSettingsProps> = ({
 		Object.entries(storePayment).filter(([_, value]) => value !== null)
 	);
 
-	const paymentAddNewOptions = Object.values(filteredStorePayment).map(
+	let paymentAddNewOptions = Object.values(filteredStorePayment).map(
 		(provider) => ({
 			value: provider.id,
 			label: provider.label,
@@ -80,6 +81,8 @@ const PaymentSettings: React.FC<PaymentSettingsProps> = ({
 		})
 	);
 
+	paymentAddNewOptions = applyFilters('multivendorx_store_payment_add_new_options', paymentAddNewOptions, formData);
+	console.log('paymentAddNewOptions', paymentAddNewOptions);
 	useEffect(() => {
 		if (!id) {
 			return;
@@ -152,8 +155,8 @@ const PaymentSettings: React.FC<PaymentSettingsProps> = ({
 					>
 						{paymentAddNewOptions.length > 0 &&
 							0 ===
-								Object.keys(formData.payment_methods || {})
-									.length && (
+							Object.keys(formData.payment_methods || {})
+								.length && (
 								<p className="mvx-store-empty">
 									{__(
 										'No withdrawal methods yet. Add one so the store can be paid.',
