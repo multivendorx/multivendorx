@@ -1,0 +1,26 @@
+{
+    "name": "multivendorx/integrations",
+    "description": "Shared VuloForm/VuloMail integration base classes for the MultiVendorX family of plugins.",
+    "type": "library",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "MultiVendorX",
+            "email": "contact@multivendorx.com"
+        }
+    ],
+    "minimum-stability": "dev",
+    "autoload": {
+        "psr-4": {
+            "VuloLabs\\Integrations\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">=8.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.0"
+        }
+    }
+}
