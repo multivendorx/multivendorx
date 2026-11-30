@@ -116,8 +116,6 @@ final class MooWoodle {
             add_filter( 'plugin_action_links_' . plugin_basename( $this->file ), array( $this, 'get_plugin_action_links' ) );
         }
 
-        add_filter( 'woocommerce_email_classes', array( $this, 'register_email_classes' ) );
-
         // Init required classes.
         $this->register_services();
 
@@ -153,6 +151,18 @@ final class MooWoodle {
         $this->services['frontendscripts']  = new FrontendScripts();
         $this->services['endpoint']         = new Endpoint();
         $this->services['communications']       = new Communications();
+        $this->services['vulomail']         = new Integrations\PluginInstaller(
+            'vulomail',
+            '\VuloMail\VuloMail',
+            static function ( $error_message ) {
+                return sprintf(
+                    /* translators: %s: VuloMail installation or activation error. */
+                    __( 'MooWoodle could not automatically install or activate VuloMail: %s. Please install and activate it manually from the Plugins screen.', 'moowoodle' ),
+                    $error_message
+                );
+            }
+        );
+        $this->services['vulomailTemplates'] = new Integrations\VuloMail\Templates();
         $this->services['cron']             = new Cron();
         $this->initialize_moowoodle_log();
     }
@@ -288,17 +298,6 @@ final class MooWoodle {
         }
 
         return self::$instance;
-    }
-
-    /**
-     * Add Enrollment Email Class
-     *
-     * @param array $emails List of WooCommerce email classes.
-     * @return array Modified list of email classes including EnrollmentEmail.
-     */
-    public function register_email_classes( $emails ) {
-        $emails['EnrollmentEmail'] = new Emails\EnrollmentEmail();
-        return $emails;
     }
 
     /**
