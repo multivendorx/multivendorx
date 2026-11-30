@@ -25,10 +25,8 @@ registerBlockType('multivendorx/store-description', {
 
 				<p {...blockProps}>
 					{__(
-						`Lorem Ipsum is simply dummy text of the printing and
-typesetting industry. Lorem Ipsum has been the industry's
-standard dummy text ever since the 1500s`,
-						'multivendorx'
+						'Welcome to our store! Explore our collection of products, discover what we offer, and find the right items to meet your needs. We are committed to providing quality products and a smooth shopping experience.',
+    'multivendorx'
 					)}
 				</p>
 			</>
