@@ -740,6 +740,7 @@ export default {
 				__('Mix of free and paid promotion options', 'multivendorx'),
 			],
 			category: 'marketplace_boosters',
+			reloadOnChange: true,
 		},
 		{
 			id: 'wholesale',
