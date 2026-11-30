@@ -77,18 +77,8 @@ class Migration {
         if ( $old_fields ) {
             $schema  = self::schema_from_old_fields( $old_fields, __( 'Send enquiry', 'catalogx' ), Templates::infrastructure_fields() );
             $form_id = (int) VuloForm()->forms->create( __( 'Enquiry form', 'catalogx' ), $schema, 'published' );
-        } elseif ( class_exists( '\VuloForm\Forms\Templates' ) ) {
-            $templates = \VuloForm\Forms\Templates::all();
-
-            if ( isset( $templates[ Templates::TEMPLATE_ID ] ) ) {
-                $form_id = (int) VuloForm()->forms->create(
-                    $templates[ Templates::TEMPLATE_ID ]['title'],
-                    $templates[ Templates::TEMPLATE_ID ]['schema'],
-                    'published'
-                );
-            }
         } else {
-            $form_id = 0;
+            $form_id = self::create_form_from_template( Templates::TEMPLATE_ID );
         }
 
         if ( $form_id ) {
@@ -100,6 +90,31 @@ class Migration {
         }
 
         return $form_id;
+    }
+
+    /**
+     * Publishes a VuloForm form from a starter template. Shared by CatalogX Pro's
+     * wholesale-registration migration instead of reimplementing it.
+     *
+     * @param string $template_id A `VuloForm\Forms\Templates::all()` key.
+     * @return int 0 on failure.
+     */
+    public static function create_form_from_template( $template_id ) {
+        if ( ! class_exists( '\VuloForm\Forms\Templates' ) ) {
+            return 0;
+        }
+
+        $templates = \VuloForm\Forms\Templates::all();
+
+        if ( ! isset( $templates[ $template_id ] ) ) {
+            return 0;
+        }
+
+        return (int) VuloForm()->forms->create(
+            $templates[ $template_id ]['title'],
+            $templates[ $template_id ]['schema'],
+            'published'
+        );
     }
 
     /**
