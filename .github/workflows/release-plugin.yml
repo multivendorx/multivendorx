@@ -92,14 +92,16 @@ jobs:
           corepack prepare pnpm@${{ steps.versions.outputs.pnpm_version }} --activate
           echo "$(dirname "$(which pnpm)")" >> $GITHUB_PATH
 
+      # Previously hand-rolled via `add-apt-repository ppa:ondrej/php` + `apt-get install` --
+      # that PPA is now frozen (migrated to packages.sury.org) and its Launchpad mirror 503s
+      # intermittently. shivammathur/setup-php installs from the maintained sury.org packages
+      # directly, so it isn't exposed to that PPA's availability at all.
       - name: Setup PHP
-        shell: bash
-        run: |
-          sudo add-apt-repository -y ppa:ondrej/php
-          sudo apt-get update
-          sudo apt-get install -y php8.4-cli php8.4-mbstring php8.4-xml php8.4-curl
-          sudo update-alternatives --set php /usr/bin/php8.4
-          php -v
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, xml, curl
+          tools: none
 
       - name: Install build tools
         shell: bash
