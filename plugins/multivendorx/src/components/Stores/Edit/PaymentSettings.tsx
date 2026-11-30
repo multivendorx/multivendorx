@@ -70,7 +70,7 @@ const PaymentSettings: React.FC<PaymentSettingsProps> = ({
 		Object.entries(storePayment).filter(([_, value]) => value !== null)
 	);
 
-	let paymentAddNewOptions = Object.values(filteredStorePayment).map(
+	const paymentAddNewOptions = Object.values(filteredStorePayment).map(
 		(provider) => ({
 			value: provider.id,
 			label: provider.label,
@@ -80,9 +80,6 @@ const PaymentSettings: React.FC<PaymentSettingsProps> = ({
 			},
 		})
 	);
-
-	paymentAddNewOptions = applyFilters('multivendorx_store_payment_add_new_options', paymentAddNewOptions, formData);
-	console.log('paymentAddNewOptions', paymentAddNewOptions);
 	useEffect(() => {
 		if (!id) {
 			return;
