@@ -5,7 +5,7 @@
  * Description: Convert your WooCommerce store into a catalog website in a click.
  * Author: VuloLabs
  * Version: 6.2.0
- * Author URI: https://vulolabs.com/
+ * Author URI: https://vulolabs.com/?utm_source=wpadmin&utm_medium=pluginsettings&utm_campaign=catalogx
  * Requires at least: 6.4.0
  * WC requires at least: 8.2.0
  * WC tested up to: 11.3.1

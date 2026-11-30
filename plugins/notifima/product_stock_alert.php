@@ -8,7 +8,7 @@
  * Requires at least: 6.4.0
  * WC requires at least: 8.2.2
  * WC tested up to: 11.3.1
- * Author URI: https://vulolabs.com/
+ * Author URI: https://vulolabs.com/?utm_source=wpadmin&utm_medium=pluginsettings&utm_campaign=notifima
  * Text Domain: notifima
  * Requires Plugins: woocommerce
  * Domain Path: /languages/
