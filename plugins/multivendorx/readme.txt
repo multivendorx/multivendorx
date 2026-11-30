@@ -246,9 +246,15 @@ Ans. Obviously, you can! Join in on our [GitHub repository](https://github.com/m
 
 == Changelog ==
 
-= 5.1.0 - 2026-11-26 =
+= 5.1.0 - 2026-11-30 =
 * Added     - Compatibility of WordPress 7.1.5.
 * Added     - Compatibility of WooCommerce 11.3.1.
+* Added     - Integration with VuloForm to allow customisation of the store registration form.
+* Fixed     - Issue with the store list sorting argument not working as expected #2457.
+* Fixed     - Issue preventing the deletion of trashed products from the Store Dashboard #2451.
+* Fixed     - Issue with assigning a co-owner to a store from the admin dashboard #2444.
+* Fixed     - Issue with product assignment in the Related Products section of the Edit Product page #2473.
+* Fixed     - Issue with the correct payment gateway not being displayed in the Withdrawal section of the Store Dashboard, despite being configured in the payout settings.
 * Updated   - UI/UX improvements for a better user experience.
 * Updated   - Language file.
 
