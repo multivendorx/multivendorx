@@ -636,7 +636,7 @@ const AddOrder = () => {
 			<CardComponent
 				title={__(title, 'multivendorx')}
 				titleIcon="section"
-				desc="Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+				desc="Select or enter the customer's address to ensure the order is delivered to the correct location."
 				iconName={hasCustomer && !isEditMode ? 'edit' : ''}
 				onIconClick={() => setIsEditMode(true)}
 			>
