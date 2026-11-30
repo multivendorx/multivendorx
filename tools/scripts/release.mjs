@@ -74,6 +74,42 @@ for (const file of includeFiles) {
 	);
 }
 
+// A `path` repository's url is relative to the plugin root, but composer runs below in
+// `release/<slug>/` -- rewrite those to absolute paths so they still resolve. This copy of
+// composer.json is removed right after the install, so reformatting it here is harmless.
+const buildComposerFile = path.join(
+	buildDir,
+	'composer.json'
+);
+
+if (fs.existsSync(buildComposerFile)) {
+	const buildComposer =
+		fs.readJsonSync(buildComposerFile);
+
+	if (Array.isArray(buildComposer.repositories)) {
+		buildComposer.repositories =
+			buildComposer.repositories.map(
+				(repository) =>
+					repository?.type === 'path' &&
+					!path.isAbsolute(repository.url)
+						? {
+								...repository,
+								url: path.resolve(
+									pluginRoot,
+									repository.url
+								)
+							}
+						: repository
+			);
+
+		fs.writeJsonSync(
+			buildComposerFile,
+			buildComposer,
+			{ spaces: 4 }
+		);
+	}
+}
+
 execSync(
 	'composer install --no-dev --optimize-autoloader',
 	{

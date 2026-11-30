@@ -10,6 +10,8 @@ namespace Notifima\Integrations\VuloForm;
 use Notifima\FrontendScripts;
 use Notifima\Integrations\PluginInstaller;
 use Notifima\Utill;
+use VuloLabs\Integrations\VuloFormIntegration;
+use VuloLabs\Integrations\VuloFormMigration;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * admin notices/deactivation-confirm UI. Resolves/auto-creates the form id and localizes the
  * install state for the Subscription Form Designer tab's `FormPreview`.
  */
-class Integration {
+class Integration extends VuloFormIntegration {
 
     /**
      * @var PluginInstaller
@@ -137,33 +139,7 @@ class Integration {
      * @return array {installed, plugin_url, can_activate, form_id}
      */
     public static function get_admin_localize_data() {
-        // "Installed" (active) means VuloForm's classes autoload -- they only do while active.
-        $installed = class_exists( '\VuloForm\VuloForm' );
-
-        if ( $installed ) {
-            return array(
-                'installed'    => true,
-                'plugin_url'   => '',
-                'can_activate' => false,
-                'form_id'      => self::resolve_form_id(),
-            );
-        }
-
-        if ( ! function_exists( 'is_plugin_active' ) ) {
-            require_once ABSPATH . 'wp-admin/includes/plugin.php';
-        }
-
-        $plugin_file   = 'vuloform/vuloform.php';
-        $file_present  = file_exists( WP_PLUGIN_DIR . '/' . $plugin_file );
-
-        return array(
-            'installed'    => false,
-            'plugin_url'   => $file_present
-                ? wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . $plugin_file ), 'activate-plugin_' . $plugin_file )
-                : admin_url( 'plugin-install.php?s=VuloForm&tab=search&type=term' ),
-            'can_activate' => $file_present,
-            'form_id'      => 0,
-        );
+        return self::build_install_state( array( self::class, 'resolve_form_id' ) );
     }
 
     /**
@@ -172,7 +148,7 @@ class Integration {
      *
      * @return int 0 on failure.
      */
-    private static function resolve_form_id() {
+    public static function resolve_form_id() {
         $stored_id = (int) Notifima()->setting->get_setting( 'vuloform_subscription_form_id', 0 );
 
         if ( $stored_id && vuloform_get_form( $stored_id ) ) {
@@ -186,21 +162,7 @@ class Integration {
      * @return int 0 when VuloForm's template classes aren't available or creation failed.
      */
     private static function create_default_form() {
-        if ( ! class_exists( '\VuloForm\Forms\Templates' ) ) {
-            return 0;
-        }
-
-        $templates = \VuloForm\Forms\Templates::all();
-
-        if ( ! isset( $templates['notifima_back_in_stock'] ) ) {
-            return 0;
-        }
-
-        $form_id = (int) VuloForm()->forms->create(
-            $templates['notifima_back_in_stock']['title'],
-            $templates['notifima_back_in_stock']['schema'],
-            'published'
-        );
+        $form_id = VuloFormMigration::create_form_from_template( Templates::TEMPLATE_ID );
 
         if ( $form_id ) {
             // Explicit option key -- Setting::get_option_key() can't find one for a key saved

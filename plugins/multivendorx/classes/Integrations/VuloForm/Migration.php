@@ -8,6 +8,7 @@
 namespace MultiVendorX\Integrations\VuloForm;
 
 use MultiVendorX\Utill;
+use VuloLabs\Integrations\VuloFormMigration;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -64,7 +65,7 @@ class Migration {
      * @return void
      */
     public static function maybe_migrate() {
-        if ( ! class_exists( '\VuloForm\VuloForm' ) || ! function_exists( 'vuloform_render' ) ) {
+        if ( ! VuloFormMigration::is_available() ) {
             return;
         }
 
@@ -164,32 +165,7 @@ class Migration {
      * @return int 0 when VuloForm's template classes aren't available or creation failed.
      */
     private static function create_default_form() {
-        return self::create_form_from_template( Templates::TEMPLATE_ID );
-    }
-
-    /**
-     * Publishes a VuloForm form from a starter template. Shared by the Pro plugins' own
-     * registration migrations instead of each reimplementing it.
-     *
-     * @param string $template_id A `VuloForm\Forms\Templates::all()` key.
-     * @return int 0 on failure.
-     */
-    public static function create_form_from_template( $template_id ) {
-        if ( ! class_exists( '\VuloForm\Forms\Templates' ) ) {
-            return 0;
-        }
-
-        $templates = \VuloForm\Forms\Templates::all();
-
-        if ( ! isset( $templates[ $template_id ] ) ) {
-            return 0;
-        }
-
-        return (int) VuloForm()->forms->create(
-            $templates[ $template_id ]['title'],
-            $templates[ $template_id ]['schema'],
-            'published'
-        );
+        return VuloFormMigration::create_form_from_template( Templates::TEMPLATE_ID );
     }
 
     /**
