@@ -1,36 +1,29 @@
 import { addFilter } from '@wordpress/hooks';
-import { CardComponent, FormGroupComponent, FormGroupWrapperComponent, SelectInput } from '@zyra/components';
-import { TextInput } from '@zyra/inputs';
+import { CardComponent, FormGroupComponent, FormGroupWrapperComponent, getApiResponse, SelectInput } from '@zyra/components';
 import { __ } from '@wordpress/i18n';
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const RelatedList = ({ product, setProduct, handleChange }) => {
 	const [products, setProducts] = useState([]);
 
 	useEffect(() => {
 		const fetchProducts = async () => {
+			const response = await getApiResponse(
+				`${appLocalizer.apiUrl}/wc/v3/products`,
+				{
+					headers: {
+						'X-WP-Nonce': appLocalizer.nonce,
+					},
+					params: {
+						per_page: 100,
+						page: 1,
+						meta_key: 'multivendorx_store_id',
+						value: appLocalizer.store_id,
+					},
+				}
+			);
 
-			try {
-				const response = await axios.get(
-					`${appLocalizer.apiUrl}/wc/v3/products`,
-					{
-						headers: {
-							'X-WP-Nonce': appLocalizer.nonce,
-						},
-						params: {
-							per_page: 100,
-							page: 1,
-							meta_key: 'multivendorx_store_id',
-							value: appLocalizer.store_id,
-						},
-					}
-				);
-
-				setProducts(response.data || []);
-			} catch (error) {
-				console.error('Error fetching products:', error);
-			}
+			setProducts(response || []);
 		};
 
 		fetchProducts();
