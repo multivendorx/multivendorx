@@ -8,14 +8,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T13:30:29+00:00\n"
+"POT-Creation-Date: 2026-11-30T11:19:03+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: notifima\n"
 
 #. Plugin Name of the plugin
 #: product_stock_alert.php
-#: classes/Integrations/VuloForm/Templates.php:50
+#: classes/Integrations/VuloForm/Templates.php:52
 #: classes/Integrations/VuloMail/Templates.php:45
 #: assets/js/index.js:1
 msgid "Notifima"
@@ -142,7 +142,7 @@ msgid "(opens in a new tab)"
 msgstr ""
 
 #: classes/Install.php:323
-#: classes/Integrations/VuloForm/Templates.php:65
+#: classes/Integrations/VuloForm/Templates.php:67
 #: classes/Integrations/VuloMail/Templates.php:92
 #: assets/js/index.js:1
 msgid "Product"
@@ -153,60 +153,60 @@ msgid "Subscription form"
 msgstr ""
 
 #. translators: %s: companion plugin slug, e.g. vulomail.
-#: classes/Integrations/PluginInstaller.php:188
+#: classes/Integrations/PluginInstaller.php:50
 #, php-format
 msgid "%s could not be installed."
 msgstr ""
 
 #. translators: %s: error message.
-#: classes/Integrations/VuloForm/Integration.php:39
+#: classes/Integrations/VuloForm/Integration.php:41
 #, php-format
 msgid "Notifima could not automatically install the VuloForm plugin needed for subscription forms: %s. Please install and activate \"VuloForm\" manually from the Plugins screen."
 msgstr ""
 
-#: classes/Integrations/VuloForm/Integration.php:71
+#: classes/Integrations/VuloForm/Integration.php:73
 msgid "VuloForm is deactivated. Notifima's subscription form will not render on the frontend until you reactivate it."
 msgstr ""
 
-#: classes/Integrations/VuloForm/Integration.php:100
+#: classes/Integrations/VuloForm/Integration.php:102
 msgid "Before you deactivate VuloForm, please note:"
 msgstr ""
 
-#: classes/Integrations/VuloForm/Integration.php:101
+#: classes/Integrations/VuloForm/Integration.php:103
 msgid "The back-in-stock subscription form on your out-of-stock product pages is powered by VuloForm. If you deactivate it, this form will no longer be displayed, and customers will not be able to subscribe to back-in-stock notifications."
 msgstr ""
 
-#: classes/Integrations/VuloForm/Integration.php:102
+#: classes/Integrations/VuloForm/Integration.php:104
 msgid "Do you still want to proceed with deactivating VuloForm?"
 msgstr ""
 
-#: classes/Integrations/VuloForm/Integration.php:103
+#: classes/Integrations/VuloForm/Integration.php:105
 msgid "Cancel"
 msgstr ""
 
-#: classes/Integrations/VuloForm/Integration.php:104
+#: classes/Integrations/VuloForm/Integration.php:106
 msgid "Deactivate anyway"
 msgstr ""
 
-#: classes/Integrations/VuloForm/Templates.php:43
+#: classes/Integrations/VuloForm/Templates.php:45
 #: classes/Notifima.php:90
 msgid "Notify me"
 msgstr ""
 
-#: classes/Integrations/VuloForm/Templates.php:47
+#: classes/Integrations/VuloForm/Templates.php:49
 msgid "Back in stock notification (Notifima)"
 msgstr ""
 
-#: classes/Integrations/VuloForm/Templates.php:48
+#: classes/Integrations/VuloForm/Templates.php:50
 msgid "Collects an email address to notify a visitor when this product is back in stock."
 msgstr ""
 
-#: classes/Integrations/VuloForm/Templates.php:57
+#: classes/Integrations/VuloForm/Templates.php:59
 #: assets/js/index.js:1
 msgid "Email"
 msgstr ""
 
-#: classes/Integrations/VuloForm/Templates.php:58
+#: classes/Integrations/VuloForm/Templates.php:60
 #: classes/Notifima.php:87
 msgid "Enter your email"
 msgstr ""
@@ -457,7 +457,7 @@ msgid_plural "Unsubscribed <span class=\"count\">( %s )</span>"
 msgstr[0] ""
 msgstr[1] ""
 
-#: classes/Subscriber.php:603
+#: classes/Subscriber.php:596
 msgid "Notifima Retry Interval"
 msgstr ""
 
