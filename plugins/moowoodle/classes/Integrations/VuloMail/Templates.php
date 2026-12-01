@@ -72,7 +72,11 @@ class Templates {
 					__( 'Your enrolment is confirmed - login info inside', 'moowoodle' )
 				),
 				'content'     =>
-					'<h2>{email_heading}</h2>' .
+					'<h2>' . sprintf(
+						/* translators: %s: Site name. */
+						esc_html__( 'Welcome to %s! Your Account and Course Access Details', 'moowoodle' ),
+						'{site_title}'
+					) . '</h2>' .
 					'<p>' . sprintf( esc_html__( 'Hi %s,', 'moowoodle' ), '{first_name}' ) . '</p>' .
 					'<p>' . sprintf( wp_kses_post( __( 'Welcome to <strong>%s</strong>! We’re excited to have you onboard.', 'moowoodle' ) ), '{site_title}' ) . '</p>' .
 					'<p>' . esc_html__( 'An account has been created for you on our learning platform so you can begin your journey with us. Below are your login details:', 'moowoodle' ) . '</p>' .
@@ -80,9 +84,9 @@ class Templates {
 					'<p><strong>' . esc_html__( 'Website:', 'moowoodle' ) . '</strong> <a href="{site_url}">{site_url}</a><br>' .
 					'<strong>' . esc_html__( 'Username:', 'moowoodle' ) . '</strong> {username}</p>' .
 					'<p>' . esc_html__( 'You will receive separate password setup/reset emails from WordPress and Moodle. Please check your inbox and follow the instructions to set your password and access your account.', 'moowoodle' ) . '</p>' .
-					'{password_reset_notice}' .
+					'<p>{password_reset_notice}</p>' .
 					'<h3>' . esc_html__( 'Enrollment Details', 'moowoodle' ) . '</h3>' .
-					'<p><strong>' . esc_html__( 'Course(s):', 'moowoodle' ) . '</strong></p><ul>{courses}</ul>' .
+					'<p><strong>' . esc_html__( 'Course(s):', 'moowoodle' ) . '</strong> {courses}</p>' .
 					'<h3>' . esc_html__( 'Access Your Courses', 'moowoodle' ) . '</h3>' .
 					'<p>' . esc_html__( 'To get started with your courses, please click the link below:', 'moowoodle' ) . '<br>' .
 					'👉 <a href="{my_courses_url}" target="_blank">{my_courses_url}</a></p>' .
