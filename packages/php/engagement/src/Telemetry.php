@@ -27,8 +27,6 @@ defined( 'ABSPATH' ) || exit;
  */
 class Telemetry {
 
-    const MAX_QUEUE_SIZE = 100;
-
     /**
      * Current consent record.
      *
@@ -180,8 +178,8 @@ class Telemetry {
         $data['event_queue'][] = $entry;
 
         // Keep the queue bounded - drop the oldest entries rather than growing unbounded.
-        if ( count( $data['event_queue'] ) > 1 ) {
-            $data['event_queue'] = array_slice( $data['event_queue'], -1 * self::MAX_QUEUE_SIZE );
+        if ( count( $data['event_queue'] ) > 100 ) {
+            $data['event_queue'] = array_slice( $data['event_queue'], -1 * 100 );
         }
 
         $storage->save_data( $data );
