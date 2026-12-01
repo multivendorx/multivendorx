@@ -1,6 +1,6 @@
 <?php
 /**
- * Manager class file.
+ * Notices class file.
  *
  * @package MultivendorX\Engagement
  */
@@ -19,12 +19,12 @@ defined( 'ABSPATH' ) || exit;
  *     Engagement::instance()->notices()->request( [ 'kind' => 'campaign', 'trigger' => [ ... ], ... ] );
  *
  * Also owns rendering: `admin_notices`/`admin_post` as plain WordPress admin notices, no
- * JavaScript. render() picks between the top eligible notice and TelemetryManager's consent
+ * JavaScript. render() picks between the top eligible notice and Telemetry's consent
  * prompt by comparing priorities (see CONSENT_PRIORITY).
  *
  * @package MultivendorX\Engagement
  */
-class Manager {
+class Notices {
 
     /**
      * Valid values for `$definition['kind']` passed to request().
@@ -70,6 +70,48 @@ class Manager {
     );
 
     /**
+     * Default styling per notice type, applied automatically so plugins don't each have to ship
+     * their own CSS for a common look (this is what CatalogX's and Notifima's own
+     * `get_vulomail_notice_css()` used to duplicate per plugin). `%1$s` is replaced with the
+     * notice's own id, matching the `multivendorx-engagement-notice-{id}` wrapper class
+     * render_notice() always adds - selectors target render_notice()'s generic markup (its two
+     * `<p>` tags and the action `<a>` elements), not notice-specific classes.
+     *
+     * A plugin can still override this entirely for one notice by supplying its own
+     * `content['css']` in the request() call - see enqueue_custom_css().
+     *
+     * @var array<string, string>
+     */
+    const TYPE_STYLES = array(
+        'product_discovery' => '
+            .multivendorx-engagement-notice-%1$s { border-left-color: #5007aa; }
+            .multivendorx-engagement-notice-%1$s p:last-of-type a.button-secondary:first-of-type {
+                border-color: #5007aa; background: #5007aa; color: #fff; font-weight: 600;
+            }
+            .multivendorx-engagement-notice-%1$s p:last-of-type a.button-secondary:first-of-type:hover,
+            .multivendorx-engagement-notice-%1$s p:last-of-type a.button-secondary:first-of-type:focus {
+                border-color: #3f0588; background: #3f0588; color: #fff;
+            }
+            .multivendorx-engagement-notice-%1$s p:last-of-type a.button-secondary:nth-of-type(2) {
+                border: none; background: none; box-shadow: none; color: #5007aa; font-weight: 600; text-decoration: none;
+            }
+            .multivendorx-engagement-notice-%1$s p:last-of-type a.button-secondary:nth-of-type(2):hover {
+                text-decoration: underline;
+            }
+        ',
+        'onboarding'         => '
+            .multivendorx-engagement-notice-%1$s { border-left-color: #2271b1; }
+            .multivendorx-engagement-notice-%1$s p:last-of-type a.button-secondary:first-of-type {
+                border-color: #2271b1; background: #2271b1; color: #fff; font-weight: 600;
+            }
+            .multivendorx-engagement-notice-%1$s p:last-of-type a.button-secondary:first-of-type:hover,
+            .multivendorx-engagement-notice-%1$s p:last-of-type a.button-secondary:first-of-type:focus {
+                border-color: #135e96; background: #135e96; color: #fff;
+            }
+        ',
+    );
+
+    /**
      * Shared storage instance - also owns notice/campaign state rows (StateManager was
      * folded into it; see Storage's class docblock).
      *
@@ -87,7 +129,7 @@ class Manager {
     /**
      * Shared telemetry manager - used to decide/render the competing consent prompt.
      *
-     * @var TelemetryManager
+     * @var Telemetry
      */
     private $telemetry;
 
@@ -110,10 +152,10 @@ class Manager {
      * Constructor.
      *
      * @param Storage          $storage   Shared storage instance.
-     * @param TelemetryManager $telemetry Shared telemetry manager.
+     * @param Telemetry $telemetry Shared telemetry manager.
      * @param Engagement       $events    Event bus (Engagement::listen()/dispatch()).
      */
-    public function __construct( Storage $storage, TelemetryManager $telemetry, Engagement $events ) {
+    public function __construct( Storage $storage, Telemetry $telemetry, Engagement $events ) {
         $this->storage   = $storage;
         $this->telemetry = $telemetry;
         $this->events    = $events;
@@ -506,16 +548,24 @@ class Manager {
     }
 
     /**
-     * Enqueue a notice's own custom CSS, if it supplied one - same technique CatalogX's
-     * Communications::enqueue_notice_script() already uses for its VuloMail notice
-     * (wp_register_style() with no source file, then wp_add_inline_style()), just generalized
-     * here so any notice/campaign requester can opt in instead of reimplementing it per plugin.
-     * One style handle per notice id, so two different notices' CSS never collide or re-enqueue.
+     * Enqueue this notice's CSS: whatever the requester supplied in `content['css']` (an
+     * explicit per-notice override), or else this type's entry in TYPE_STYLES, if any. Either
+     * way, the technique is the one CatalogX's/Notifima's own now-removed `get_vulomail_notice_css()`
+     * duplicated per plugin (wp_register_style() with no source file, then wp_add_inline_style()) -
+     * centralized here so plugins get a type's look for free and only write CSS when they
+     * actually want something different. One style handle per notice id, so two different
+     * notices' CSS never collide or re-enqueue.
      *
      * @param array $notice Normalized notice, as built by normalize().
      */
     private function enqueue_custom_css( array $notice ) {
-        if ( empty( $notice['content']['css'] ) ) {
+        $css = $notice['content']['css'];
+
+        if ( '' === $css && isset( self::TYPE_STYLES[ $notice['type'] ] ) ) {
+            $css = sprintf( self::TYPE_STYLES[ $notice['type'] ], $notice['id'] );
+        }
+
+        if ( '' === $css ) {
             return;
         }
 
@@ -526,7 +576,7 @@ class Manager {
         }
 
         wp_enqueue_style( $handle );
-        wp_add_inline_style( $handle, $notice['content']['css'] );
+        wp_add_inline_style( $handle, $css );
     }
 
     /**

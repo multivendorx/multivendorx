@@ -1,6 +1,6 @@
 <?php
 /**
- * Tracker class file.
+ * VuloCloudTracker class file.
  *
  * @package MultivendorX\Engagement
  */
@@ -32,7 +32,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @package MultivendorX\Engagement
  */
-class Tracker {
+class VuloCloudTracker {
 
     /**
      * Normalized configuration, see class docblock for the key list. `plugin_id` doubles as

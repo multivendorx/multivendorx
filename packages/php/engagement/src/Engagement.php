@@ -40,16 +40,16 @@ class Engagement {
 
     /**
      * Shared notice manager - also owns campaign definitions (CampaignManager was folded into
-     * it; see Manager's class docblock).
+     * it; see Notices' class docblock).
      *
-     * @var Manager
+     * @var Notices
      */
     private $notices;
 
     /**
      * Shared telemetry manager.
      *
-     * @var TelemetryManager
+     * @var Telemetry
      */
     private $telemetry;
 
@@ -93,8 +93,8 @@ class Engagement {
      */
     private function __construct() {
         $this->storage   = new Storage();
-        $this->telemetry = new TelemetryManager( $this->storage, $this );
-        $this->notices   = new Manager( $this->storage, $this->telemetry, $this );
+        $this->telemetry = new Telemetry( $this->storage, $this );
+        $this->notices   = new Notices( $this->storage, $this->telemetry, $this );
 
         add_action( 'init', array( $this, 'ensure_telemetry_cron_scheduled' ) );
         add_action( 'multivendorx_engagement_telemetry_transmit', array( $this->telemetry, 'transmit_queued_events' ) );
@@ -208,14 +208,14 @@ class Engagement {
             return;
         }
 
-        new RESTController( $rest_namespace, $this->notices, $this->telemetry );
+        new Rest( $rest_namespace, $this->notices, $this->telemetry );
         $this->registered_namespaces[] = $rest_namespace;
     }
 
     /**
      * Get the shared notice manager.
      *
-     * @return Manager
+     * @return Notices
      */
     public function notices() {
         return $this->notices;
@@ -233,7 +233,7 @@ class Engagement {
     /**
      * Get the shared telemetry manager.
      *
-     * @return TelemetryManager
+     * @return Telemetry
      */
     public function telemetry() {
         return $this->telemetry;

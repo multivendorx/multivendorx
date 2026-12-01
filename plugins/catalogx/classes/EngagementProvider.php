@@ -10,7 +10,7 @@ namespace CatalogX;
 defined( 'ABSPATH' ) || exit;
 
 use MultivendorX\Engagement\Engagement;
-use MultivendorX\Engagement\Tracker;
+use MultivendorX\Engagement\VuloCloudTracker;
 
 /**
  * Registers CatalogX as a consumer of the shared MultivendorX Engagement Framework.
@@ -50,7 +50,7 @@ class EngagementProvider {
         Engagement::instance()->register_provider( self::SOURCE, CatalogX()->rest_namespace );
 
         new Discovery\Communications();
-        new Tracker(
+        new VuloCloudTracker(
             array(
                 'plugin_id'            => self::SOURCE,
                 'plugin_version'       => CatalogX()->version,

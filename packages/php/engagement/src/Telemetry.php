@@ -1,6 +1,6 @@
 <?php
 /**
- * TelemetryManager class file.
+ * Telemetry class file.
  *
  * @package MultivendorX\Engagement
  */
@@ -15,17 +15,17 @@ defined( 'ABSPATH' ) || exit;
  * consent-gated.
  *
  * Also renders the consent prompt (render_consent_prompt()) and applies decisions from its
- * action links (apply_consent_decision()), called by Manager, which owns the actual
+ * action links (apply_consent_decision()), called by Notices, which owns the actual
  * admin_notices/admin_post hooks and the priority competition with its own notices.
  *
  * Transmission: transmit_queued_events() posts the queue to whatever endpoint the
  * `multivendorx_engagement_telemetry_endpoint` filter returns. If no endpoint is configured,
  * `multivendorx_engagement_telemetry_batch_ready` fires instead so a plugin with its own
- * transport (e.g. a plugin's own Tracker instance) can send the batch itself.
+ * transport (e.g. a plugin's own VuloCloudTracker instance) can send the batch itself.
  *
  * @package MultivendorX\Engagement
  */
-class TelemetryManager {
+class Telemetry {
 
     const DISMISS_REMINDER_DAYS = 365;
     const MAX_QUEUE_SIZE        = 100;
@@ -312,9 +312,9 @@ class TelemetryManager {
      * Render the consent prompt - Accept/Decline/Not now, plain links. No JavaScript.
      */
     public function render_consent_prompt() {
-        $accept_url   = Manager::build_action_url( 'consent', '', 'accept' );
-        $decline_url  = Manager::build_action_url( 'consent', '', 'decline' );
-        $dismiss_url  = Manager::build_action_url( 'consent', '', 'dismiss' );
+        $accept_url   = Notices::build_action_url( 'consent', '', 'accept' );
+        $decline_url  = Notices::build_action_url( 'consent', '', 'decline' );
+        $dismiss_url  = Notices::build_action_url( 'consent', '', 'dismiss' );
         $text_domain  = $this->events->text_domain();
         ?>
         <div class="notice notice-info multivendorx-engagement-consent">

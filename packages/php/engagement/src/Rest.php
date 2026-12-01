@@ -1,6 +1,6 @@
 <?php
 /**
- * RESTController class file.
+ * Rest class file.
  *
  * @package MultivendorX\Engagement
  */
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @package MultivendorX\Engagement
  */
-class RESTController {
+class Rest {
 
     /**
      * Owning REST namespace.
@@ -28,25 +28,25 @@ class RESTController {
     /**
      * Shared notice manager.
      *
-     * @var Manager
+     * @var Notices
      */
     private $notices;
 
     /**
      * Shared telemetry manager.
      *
-     * @var TelemetryManager
+     * @var Telemetry
      */
     private $telemetry;
 
     /**
      * Constructor.
      *
-     * @param string           $rest_namespace Consuming plugin's own REST namespace (e.g. 'your-plugin-slug/v1').
-     * @param Manager          $notices        Shared notice manager.
-     * @param TelemetryManager $telemetry      Shared telemetry manager.
+     * @param string    $rest_namespace Consuming plugin's own REST namespace (e.g. 'your-plugin-slug/v1').
+     * @param Notices   $notices        Shared notice manager.
+     * @param Telemetry $telemetry      Shared telemetry manager.
      */
-    public function __construct( $rest_namespace, Manager $notices, TelemetryManager $telemetry ) {
+    public function __construct( $rest_namespace, Notices $notices, Telemetry $telemetry ) {
         $this->namespace = $rest_namespace;
         $this->notices   = $notices;
         $this->telemetry = $telemetry;

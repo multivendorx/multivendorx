@@ -10,7 +10,7 @@ namespace Notifima;
 defined( 'ABSPATH' ) || exit;
 
 use MultivendorX\Engagement\Engagement;
-use MultivendorX\Engagement\Tracker;
+use MultivendorX\Engagement\VuloCloudTracker;
 
 /**
  * Registers Notifima as the first consumer of the shared MultivendorX Engagement Framework.
@@ -40,7 +40,7 @@ class EngagementProvider {
     public function register() {
         Engagement::instance()->register_provider( self::SOURCE, Notifima()->rest_namespace );
 
-        new Tracker(
+        new VuloCloudTracker(
             array(
                 'plugin_id'            => self::SOURCE,
                 'plugin_version'       => Notifima()->version,
