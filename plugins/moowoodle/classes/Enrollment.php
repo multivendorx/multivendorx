@@ -262,42 +262,7 @@ class Enrollment {
 		}
 
 		if ( ! empty( $email_payload['course'] ) ) {
-			$recipient = $order->get_billing_email();
-			$user      = get_user_by( 'email', $recipient );
-
-			$course_list = '';
-			foreach ( $email_payload['course'] as $course_name ) {
-				$course_list .= '<li>' . esc_html( $course_name ) . '</li>';
-			}
-
-			$support_email = sanitize_email( 'support@' . wp_parse_url( home_url(), PHP_URL_HOST ) );
-			$reset_notice  = get_user_meta( $user ? $user->ID : 0, Util::MOOWOODLE_USER_META['password_reset'], true )
-				? '<p>' . esc_html__( 'Note: Your Moodle account may require a password reset before first login. If you cannot sign in to Moodle, please use the "Forgot Password" link on the Moodle login page and follow the instructions sent to your email address.', 'moowoodle' ) . '</p>'
-				: '';
-			$email_heading = apply_filters(
-				'moowoodle_enrollment_email_heading',
-				sprintf(
-					/* translators: %s: Site name. */
-					__( 'Welcome to %s! Your Account and Course Access Details', 'moowoodle' ),
-					get_bloginfo( 'name' )
-				)
-			);
-
-			Integrations\VuloMail\Integration::send(
-				Integrations\VuloMail\Templates::ENROLLMENT,
-				$recipient,
-				array(
-					'{first_name}'            => esc_html( $user ? $user->first_name : '' ),
-					'{site_title}'            => esc_html( get_bloginfo( 'name' ) ),
-					'{site_url}'              => esc_url( home_url() ),
-					'{username}'              => esc_html( $user ? $user->user_login : 'John Doe' ),
-					'{password_reset_notice}' => $reset_notice,
-					'{courses}'               => $course_list,
-					'{my_courses_url}'        => esc_url( wc_get_page_permalink( 'myaccount' ) . 'my-courses/' ),
-					'{support_email}'         => esc_attr( $support_email ),
-					'{email_heading}'         => esc_html( $email_heading ),
-				)
-			);
+			Integrations\VuloMail\Integration::send_enrollment( $order, $email_payload );
 		}
 
 		do_action( 'moowoodle_after_enrol_moodle_user', $order );
