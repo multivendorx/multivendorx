@@ -15,9 +15,9 @@ defined( 'ABSPATH' ) || exit;
  *
  * Usage from a consuming plugin:
  *
- *     Engagement::instance()->register_provider( 'notifima', 'notifima/v1' );
- *     Engagement::instance()->notices()->request( [ ... ] );
- *     Engagement::instance()->campaigns()->register( [ ... ] );
+ *     Engagement::instance()->register_provider( 'your-plugin-slug', 'your-plugin-slug/v1' );
+ *     Engagement::instance()->notices()->request( [ 'kind' => 'notice', ... ] );
+ *     Engagement::instance()->notices()->request( [ 'kind' => 'campaign', ... ] );
  *     Engagement::instance()->events()->dispatch( 'setup_completed', [ ... ] );
  *
  * @package MultivendorX\Engagement
@@ -39,25 +39,12 @@ class Engagement {
     private $storage;
 
     /**
-     * Shared state manager.
+     * Shared notice manager - also owns campaign definitions (CampaignManager was folded into
+     * it; see Manager's class docblock).
      *
-     * @var StateManager
-     */
-    private $state;
-
-    /**
-     * Shared notice manager.
-     *
-     * @var NoticeManager
+     * @var Manager
      */
     private $notices;
-
-    /**
-     * Shared campaign manager.
-     *
-     * @var CampaignManager
-     */
-    private $campaigns;
 
     /**
      * Shared telemetry manager.
@@ -81,14 +68,23 @@ class Engagement {
     private $registered_namespaces = array();
 
     /**
+     * Text domain used for the framework's own UI strings (consent prompt, permission-denied
+     * message, VuloCloud transport errors) - the first registered provider's slug, since free
+     * plugin slugs are also their text domain (see i18n.md). Framework UI only ever renders for
+     * one plugin's admin context per request, so "first registrant wins" is enough - there's no
+     * need to track a domain per notice/campaign.
+     *
+     * @var string
+     */
+    private $text_domain = '';
+
+    /**
      * Private constructor - use instance().
      */
     private function __construct() {
         $this->storage   = new Storage();
-        $this->state     = new StateManager( $this->storage );
-        $this->telemetry = new TelemetryManager( $this->storage );
-        $this->notices   = new NoticeManager( $this->storage, $this->state, $this->telemetry );
-        $this->campaigns = new CampaignManager( $this, $this->state, $this->notices );
+        $this->telemetry = new TelemetryManager( $this->storage, $this );
+        $this->notices   = new Manager( $this->storage, $this->telemetry, $this );
 
         add_action( 'init', array( $this, 'ensure_telemetry_cron_scheduled' ) );
         add_action( 'multivendorx_engagement_telemetry_transmit', array( $this->telemetry, 'transmit_queued_events' ) );
@@ -145,13 +141,17 @@ class Engagement {
     /**
      * Register a plugin as an Engagement Framework provider.
      *
-     * @param string $source         Plugin slug, e.g. 'notifima'.
-     * @param string $rest_namespace Plugin's own REST namespace, e.g. 'notifima/v1'.
+     * @param string $source         Plugin slug, e.g. 'multivendorx', 'catalogx', 'moowoodle', 'notifima'.
+     * @param string $rest_namespace Plugin's own REST namespace, e.g. 'your-plugin-slug/v1'.
      */
     public function register_provider( $source, $rest_namespace ) {
         $activated_option = $source . '_engagement_activated_at';
         if ( ! get_option( $activated_option ) ) {
             update_option( $activated_option, time(), false );
+        }
+
+        if ( ! $this->text_domain ) {
+            $this->text_domain = $source;
         }
 
         if ( in_array( $rest_namespace, $this->registered_namespaces, true ) ) {
@@ -165,19 +165,10 @@ class Engagement {
     /**
      * Get the shared notice manager.
      *
-     * @return NoticeManager
+     * @return Manager
      */
     public function notices() {
         return $this->notices;
-    }
-
-    /**
-     * Get the shared campaign manager.
-     *
-     * @return CampaignManager
-     */
-    public function campaigns() {
-        return $this->campaigns;
     }
 
     /**
@@ -199,11 +190,22 @@ class Engagement {
     }
 
     /**
-     * Get the shared state manager.
+     * Get the shared storage instance - also owns notice/campaign state rows (StateManager
+     * was folded into it, see Storage's class docblock).
      *
-     * @return StateManager
+     * @return Storage
      */
-    public function state() {
-        return $this->state;
+    public function storage() {
+        return $this->storage;
+    }
+
+    /**
+     * Text domain to translate the framework's own UI strings under - see $text_domain.
+     * Falls back to 'default' (untranslated passthrough) if no provider has registered yet.
+     *
+     * @return string
+     */
+    public function text_domain() {
+        return $this->text_domain ?: 'default';
     }
 }

@@ -34,7 +34,8 @@ class VuloCloudClient {
     private $organization_id;
 
     /**
-     * This plugin's own slug, sent as `pluginId` on every request.
+     * This plugin's own slug, sent as `pluginId` on every request. Doubles as the text domain
+     * for this class's own error strings - every free plugin's slug matches its text domain.
      *
      * @var string
      */
@@ -48,7 +49,7 @@ class VuloCloudClient {
     private $plugin_version;
 
     /**
-     * Prefix for this plugin's own options/transients, e.g. 'notifima'.
+     * Prefix for this plugin's own options/transients, e.g. the plugin's slug.
      *
      * @var string
      */
@@ -137,7 +138,7 @@ class VuloCloudClient {
         if ( null === $body ) {
             return new \WP_Error(
                 'vulocloud_register_failed',
-                __( 'VuloCloud site registration failed.', 'notifima' )
+                __( 'VuloCloud site registration failed.', $this->plugin_id ) // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
             );
         }
 
@@ -145,7 +146,7 @@ class VuloCloudClient {
         if ( null === $secret_enc ) {
             return new \WP_Error(
                 'vulocloud_encryption_unavailable',
-                __( 'This server cannot encrypt the VuloCloud credential (OpenSSL is unavailable).', 'notifima' )
+                __( 'This server cannot encrypt the VuloCloud credential (OpenSSL is unavailable).', $this->plugin_id ) // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
             );
         }
 
@@ -280,7 +281,7 @@ class VuloCloudClient {
     public function get_verification_token() {
         $token = get_transient( $this->verification_transient_key() );
         if ( ! is_string( $token ) || '' === $token ) {
-            $message = __( 'No registration is in progress.', 'notifima' );
+            $message = __( 'No registration is in progress.', $this->plugin_id ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
             return new \WP_Error( 'vulocloud_no_pending_verification', $message, array( 'status' => 404 ) );
         }
 

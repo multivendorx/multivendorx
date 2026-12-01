@@ -31,7 +31,7 @@ class Communications {
 	}
 
 	/**
-	 * Request the VuloMail promotion notice. NoticeManager handles whether it's actually
+	 * Request the VuloMail promotion notice. Manager handles whether it's actually
 	 * eligible to show right now (not dismissed, within frequency/cooldown) - this just
 	 * supplies content and the one real precondition (VuloMail not already active).
 	 */
@@ -44,6 +44,7 @@ class Communications {
 
 		Engagement::instance()->notices()->request(
 			array(
+				'kind'      => 'notice',
 				'id'        => 'notifima_vulomail_promotion',
 				'type'      => 'product_discovery',
 				'source'    => 'notifima',

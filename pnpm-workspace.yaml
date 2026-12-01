@@ -1,6 +1,5 @@
 packages:
   - 'packages/php/*'
-  - 'packages/engagement/*'
   - 'plugins/*'
   - 'tools/storybook'
 

@@ -21,15 +21,6 @@ class EngagementProvider {
     const SOURCE = 'notifima';
 
     /**
-     * Guard option so `setup_completed` is only ever dispatched once per `notifima_installed`
-     * becoming set, even though we only ever notice it on a normal request (not literally
-     * inside the activation hook itself - see dispatch_setup_completed_on_install()).
-     *
-     * @var string
-     */
-    const SETUP_DISPATCHED_FLAG = 'notifima_engagement_setup_dispatched';
-
-    /**
      * Registers the provider if the shared framework package is available.
      */
     public function __construct() {
@@ -41,13 +32,9 @@ class EngagementProvider {
     }
 
     /**
-     * Register this plugin with the shared framework and migrate any existing tracking
-     * consent decision into the shared consent record. `register_campaigns()` is deferred to
-     * `init` separately (see below) - `notifima_loaded` fires during `woocommerce_loaded`,
-     * which WooCommerce triggers on `plugins_loaded`, before WordPress's `init`. Calling `__()`
-     * for the campaign's translatable content that early triggers WordPress's
-     * "Translation loading... triggered too early" notice (text domains aren't safe to load
-     * until `init`), which in turn breaks admin page headers.
+     * Register this plugin with the shared framework and migrate any existing consent.
+     * register_campaigns() is deferred to `init` since `notifima_loaded` fires too early
+     * for `__()` calls (triggers WP's "translation loading too early" notice).
      */
     public function register() {
         Engagement::instance()->register_provider( self::SOURCE, Notifima()->rest_namespace );
@@ -85,27 +72,19 @@ class EngagementProvider {
     }
 
     /**
-     * Register Notifima's initial campaign: an onboarding nudge toward Notifima Pro, shown
-     * right after setup completes (see dispatch_setup_completed_on_install()) - not gated on
-     * any usage duration, since onboarding is by definition a first-run moment, not something
-     * that waits a week. `priority: 90` deliberately outranks the telemetry consent prompt's
-     * `AdminNoticeRenderer::CONSENT_PRIORITY` (80): on a fresh install, the admin sees this
-     * onboarding notice first, then (once it's dismissed/frequency-capped) the consent prompt,
-     * then (once that's answered) the VuloMail notice at its own default `product_discovery`
-     * priority (40) - all three compete on the same priority scale, nothing is hardcoded to
-     * always go first. Hooked to `init` (see register()) so its `__()` calls aren't triggered
-     * too early - and bails outside wp-admin for the same reason request_vulomail_notice()
-     * does (see Communications.php): building translated content on every request type,
-     * including wp-login.php, has been observed to trip WordPress's early-textdomain-load
-     * safety check there and block the login cookie from being set.
+     * Register Notifima's onboarding campaign, shown once `setup_completed` fires. Not gated
+     * on usage duration - onboarding is a first-run moment. Priority competes fairly with the
+     * consent prompt and other notices (see Manager::CONSENT_PRIORITY), nothing is hardcoded
+     * to go first. Hooked to `init`, same early-textdomain reason as register().
      */
     public function register_campaigns() {
         if ( ! is_admin() ) {
             return;
         }
 
-        Engagement::instance()->campaigns()->register(
+        Engagement::instance()->notices()->request(
             array(
+                'kind'      => 'campaign',
                 'id'        => 'notifima_product_discovery',
                 'type'      => 'onboarding',
                 'source'    => self::SOURCE,
@@ -155,27 +134,18 @@ class EngagementProvider {
     }
 
     /**
-     * Dispatch `setup_completed` the first time `notifima_installed` is seen set.
+     * Dispatch `setup_completed` once, the first time `notifima_installed` is seen set.
      *
-     * `notifima_installed` is set to `1` in `Notifima::activate()` (and deleted again in
-     * `deactivate()`), so it's a real, existing signal for "the plugin was just installed/
-     * activated" - not something invented for this. It can't be dispatched from inside
-     * `activate()` itself though: `register_activation_hook()` callbacks run before this
-     * class's own hooks are even registered (`EngagementProvider::register()` only runs once
-     * `notifima_loaded` fires on a *later* request). So this checks on `init` instead - cheap,
-     * runs every request - and `SETUP_DISPATCHED_FLAG` makes sure that only ever results in
-     * one dispatch per time the option gets set, not once per page load. Must also only run
-     * on an actual wp-admin request, same as register_campaigns() - if this ran on a request
-     * where register_campaigns() didn't (e.g. wp-login.php), it would burn the one-time flag
-     * with no listener registered yet to catch the dispatch, and the campaign would never get
-     * another chance to see this event.
+     * Checked on `init` (not inside `activate()`, which runs before this class's hooks even
+     * exist) and gated to wp-admin, same as register_campaigns() - otherwise a non-admin
+     * request could burn SETUP_DISPATCHED_FLAG with no listener registered yet to catch it.
      */
     public function dispatch_setup_completed_on_install() {
-        if ( ! is_admin() || ! get_option( 'notifima_installed' ) || get_option( self::SETUP_DISPATCHED_FLAG ) ) {
+        if ( ! is_admin() || ! get_option( 'notifima_installed' ) || get_option( 'notifima_engagement_setup_dispatched' ) ) {
             return;
         }
 
-        update_option( self::SETUP_DISPATCHED_FLAG, 1, false );
+        update_option( 'notifima_engagement_setup_dispatched', 1, false );
 
         Engagement::instance()->events()->dispatch(
             'setup_completed',

@@ -14,7 +14,13 @@
     "repositories": [
         {
             "type": "path",
-            "url": "../../packages/engagement/php",
+            "url": "../../packages/php/engagement",
+            "options": {
+                "symlink": false
+            }
+        },
+        {
+            "type": "path",
             "url": "../../packages/php/integrations",
             "options": {
                 "symlink": false
@@ -28,7 +34,7 @@
     },
     "require": {
         "php": ">=8.0",
-        "multivendorx/engagement": "*"
+        "multivendorx/engagement": "*",
         "multivendorx/integrations": "*"
     },
     "config": {

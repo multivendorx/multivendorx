@@ -330,26 +330,11 @@ class Tracker {
             if ( null !== $credential && $this->is_tracking_enabled() ) {
                 $this->report( $credential['site_id'], $credential['secret'], $payload, true, true );
             } elseif ( null === $credential ) {
-                $this->send_one_time_deactivation_report( $payload );
+                $this->client->send_one_time_report( $payload, 'deactivation_report' );
             }
         }
 
         wp_send_json_success();
-    }
-
-    /**
-     * One-time report for a deactivating site with no ongoing credential - thin wrapper
-     * around the shared client, which handles the register-then-ingest flow and never stores
-     * anything locally for this case.
-     *
-     * @param array $payload Final snapshot to send (Status already set to "Deactivated").
-     */
-    private function send_one_time_deactivation_report( array $payload ): void {
-        if ( ! $this->is_configured() ) {
-            return;
-        }
-
-        $this->client->send_one_time_report( $payload, 'deactivation_report' );
     }
 
     /**

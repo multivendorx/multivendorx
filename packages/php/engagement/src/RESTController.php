@@ -28,7 +28,7 @@ class RESTController {
     /**
      * Shared notice manager.
      *
-     * @var NoticeManager
+     * @var Manager
      */
     private $notices;
 
@@ -42,11 +42,11 @@ class RESTController {
     /**
      * Constructor.
      *
-     * @param string           $rest_namespace REST namespace to register under (e.g. 'notifima/v1').
-     * @param NoticeManager    $notices        Shared notice manager.
+     * @param string           $rest_namespace Consuming plugin's own REST namespace (e.g. 'your-plugin-slug/v1').
+     * @param Manager          $notices        Shared notice manager.
      * @param TelemetryManager $telemetry      Shared telemetry manager.
      */
-    public function __construct( $rest_namespace, NoticeManager $notices, TelemetryManager $telemetry ) {
+    public function __construct( $rest_namespace, Manager $notices, TelemetryManager $telemetry ) {
         $this->namespace = $rest_namespace;
         $this->notices   = $notices;
         $this->telemetry = $telemetry;

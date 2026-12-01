@@ -15,13 +15,13 @@ defined( 'ABSPATH' ) || exit;
  * consent-gated.
  *
  * Also renders the consent prompt (render_consent_prompt()) and applies decisions from its
- * action links (apply_consent_decision()), called by NoticeManager, which owns the actual
+ * action links (apply_consent_decision()), called by Manager, which owns the actual
  * admin_notices/admin_post hooks and the priority competition with its own notices.
  *
  * Transmission: transmit_queued_events() posts the queue to whatever endpoint the
  * `multivendorx_engagement_telemetry_endpoint` filter returns. If no endpoint is configured,
  * `multivendorx_engagement_telemetry_batch_ready` fires instead so a plugin with its own
- * transport (e.g. Notifima's VuloCloud client) can send the batch itself.
+ * transport (e.g. a plugin's own VuloCloudClient instance) can send the batch itself.
  *
  * @package MultivendorX\Engagement
  */
@@ -38,12 +38,22 @@ class TelemetryManager {
     private $storage;
 
     /**
+     * Event bus - used only for text_domain(), so the consent prompt below translates under
+     * whichever plugin registered as a provider first (see Engagement::$text_domain).
+     *
+     * @var Engagement
+     */
+    private $events;
+
+    /**
      * Constructor.
      *
-     * @param Storage $storage Shared storage instance.
+     * @param Storage    $storage Shared storage instance.
+     * @param Engagement $events  Event bus (Engagement::listen()/dispatch()).
      */
-    public function __construct( Storage $storage ) {
+    public function __construct( Storage $storage, Engagement $events ) {
         $this->storage = $storage;
+        $this->events  = $events;
     }
 
     /**
@@ -292,22 +302,23 @@ class TelemetryManager {
      * Render the consent prompt - Accept/Decline/Not now, plain links. No JavaScript.
      */
     public function render_consent_prompt() {
-        $accept_url  = NoticeManager::build_action_url( 'consent', '', 'accept' );
-        $decline_url = NoticeManager::build_action_url( 'consent', '', 'decline' );
-        $dismiss_url = NoticeManager::build_action_url( 'consent', '', 'dismiss' );
+        $accept_url   = Manager::build_action_url( 'consent', '', 'accept' );
+        $decline_url  = Manager::build_action_url( 'consent', '', 'decline' );
+        $dismiss_url  = Manager::build_action_url( 'consent', '', 'dismiss' );
+        $text_domain  = $this->events->text_domain();
         ?>
         <div class="notice notice-info multivendorx-engagement-consent">
-            <p><strong><?php esc_html_e( 'Help us improve', 'notifima' ); ?></strong></p>
-            <p><?php esc_html_e( 'Share anonymous usage data to help us improve. No personal or customer data is collected.', 'notifima' ); ?></p>
+            <p><strong><?php echo esc_html( __( 'Help us improve', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></strong></p>
+            <p><?php echo esc_html( __( 'Share anonymous usage data to help us improve. No personal or customer data is collected.', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></p>
             <p>
                 <a class="button button-primary" style="margin-right: 6px;" href="<?php echo esc_url( $accept_url ); ?>">
-                    <?php esc_html_e( 'Accept', 'notifima' ); ?>
+                    <?php echo esc_html( __( 'Accept', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
                 <a class="button button-secondary" style="margin-right: 6px;" href="<?php echo esc_url( $decline_url ); ?>">
-                    <?php esc_html_e( 'Decline', 'notifima' ); ?>
+                    <?php echo esc_html( __( 'Decline', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
                 <a class="button button-link" href="<?php echo esc_url( $dismiss_url ); ?>">
-                    <?php esc_html_e( 'Not now', 'notifima' ); ?>
+                    <?php echo esc_html( __( 'Not now', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
             </p>
         </div>
