@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Templates {
 
+    const TEMPLATE_ID = 'notifima_back_in_stock';
+
     /**
      * Templates constructor.
      */
@@ -30,7 +32,7 @@ class Templates {
             return $templates;
         }
 
-        $templates['notifima_back_in_stock'] = $this->back_in_stock_template();
+        $templates[ self::TEMPLATE_ID ] = $this->back_in_stock_template();
 
         return $templates;
     }

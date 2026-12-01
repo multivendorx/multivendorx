@@ -8,6 +8,7 @@
 namespace MultiVendorX\Integrations\VuloForm;
 
 use MultiVendorX\Utill;
+use VuloLabs\Integrations\VuloFormMigration;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -64,7 +65,7 @@ class Migration {
      * @return void
      */
     public static function maybe_migrate() {
-        if ( ! class_exists( '\VuloForm\VuloForm' ) || ! function_exists( 'vuloform_render' ) ) {
+        if ( ! VuloFormMigration::is_available() ) {
             return;
         }
 
@@ -164,21 +165,7 @@ class Migration {
      * @return int 0 when VuloForm's template classes aren't available or creation failed.
      */
     private static function create_default_form() {
-        if ( ! class_exists( '\VuloForm\Forms\Templates' ) ) {
-            return 0;
-        }
-
-        $templates = \VuloForm\Forms\Templates::all();
-
-        if ( ! isset( $templates[ Templates::TEMPLATE_ID ] ) ) {
-            return 0;
-        }
-
-        return (int) VuloForm()->forms->create(
-            $templates[ Templates::TEMPLATE_ID ]['title'],
-            $templates[ Templates::TEMPLATE_ID ]['schema'],
-            'published'
-        );
+        return VuloFormMigration::create_form_from_template( Templates::TEMPLATE_ID );
     }
 
     /**

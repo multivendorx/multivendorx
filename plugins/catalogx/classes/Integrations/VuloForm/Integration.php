@@ -9,6 +9,7 @@ namespace CatalogX\Integrations\VuloForm;
 
 use CatalogX\Integrations\PluginInstaller;
 use CatalogX\Utill;
+use VuloLabs\Integrations\VuloFormIntegration;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * (triggered from `Installer::do_migration()`). This class only handles the install-state
  * localize data and turning a VuloForm submission into an enquiry.
  */
-class Integration {
+class Integration extends VuloFormIntegration {
 
     /**
      * Integration constructor.
@@ -48,39 +49,6 @@ class Integration {
      */
     public static function get_admin_localize_data() {
         return self::build_install_state( array( Migration::class, 'ensure_form' ) );
-    }
-
-    /**
-     * Shared by this class and CatalogX Pro's wholesale-registration Integration -- only the
-     * form id resolver differs between the two, called only once VuloForm is confirmed active.
-     *
-     * @param callable $resolve_form_id Returns the resolved VuloForm form id for this form.
-     * @return array {installed, plugin_url, can_activate, form_id}
-     */
-    public static function build_install_state( callable $resolve_form_id ) {
-        // "Installed" (active) means VuloForm's classes autoload -- they only do while active.
-        $installed = class_exists( '\VuloForm\VuloForm' );
-
-        if ( $installed ) {
-            return array(
-                'installed'    => true,
-                'plugin_url'   => '',
-                'can_activate' => false,
-                'form_id'      => $resolve_form_id(),
-            );
-        }
-
-        $plugin_file  = 'vuloform/vuloform.php';
-        $file_present = file_exists( WP_PLUGIN_DIR . '/' . $plugin_file );
-
-        return array(
-            'installed'    => false,
-            'plugin_url'   => $file_present
-                ? wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . $plugin_file ), 'activate-plugin_' . $plugin_file )
-                : admin_url( 'plugin-install.php?s=VuloForm&tab=search&type=term' ),
-            'can_activate' => $file_present,
-            'form_id'      => 0,
-        );
     }
 
     /**

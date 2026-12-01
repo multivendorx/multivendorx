@@ -169,9 +169,10 @@ Manual installation method requires downloading the [Notifima] (https://wordpres
 
 == Changelog ==
 
-= 3.2.0 - 2026-11-26 =
+= 3.2.0 - 2026-11-30 =
 * Added     - Compatibility of WordPress 7.1.5.
 * Added     - Compatibility of WooCommerce 11.3.1.
+* Added     - Integration with VuloForm to allow customisation of the alert subscription form.
 * Updated   - UI/UX improvements for a better user experience.
 * Added     - Introduced periodic email reports for Notifima subscriber records, helping admins track subscriber activity.
 * Updated   - Language file.

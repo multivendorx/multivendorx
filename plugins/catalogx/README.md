@@ -227,9 +227,10 @@ Answer: Simply enable the 'Product Enquiry Button When Product is Out Of Stock' 
 
 ## Changelog ##
 
-### 6.2.0 - 2026-11-26 ###
+### 6.2.0 - 2026-11-30 ###
 * Added     - Compatibility of WordPress 7.1.5.
 * Added     - Compatibility of WooCommerce 11.3.1.
+* Added     - Integration with VuloForm to allow customisation of the enquiry form.
 * Added     - Introduced an enquiry report email functionality that periodically sends admins a summary of enquiries submitted on their website, helping them track enquiry activity over a selected period. #2440
 * Updated   - UI/UX improvements for a better user experience.
 

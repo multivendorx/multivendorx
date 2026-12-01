@@ -8,6 +8,7 @@
 namespace CatalogX\Integrations\VuloForm;
 
 use CatalogX\Utill;
+use VuloLabs\Integrations\VuloFormMigration;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -52,7 +53,7 @@ class Migration {
      * @return void
      */
     public static function maybe_migrate() {
-        if ( ! class_exists( '\VuloForm\VuloForm' ) || ! function_exists( 'vuloform_render' ) ) {
+        if ( ! VuloFormMigration::is_available() ) {
             return;
         }
 
@@ -77,18 +78,8 @@ class Migration {
         if ( $old_fields ) {
             $schema  = self::schema_from_old_fields( $old_fields, __( 'Send enquiry', 'catalogx' ), Templates::infrastructure_fields() );
             $form_id = (int) VuloForm()->forms->create( __( 'Enquiry form', 'catalogx' ), $schema, 'published' );
-        } elseif ( class_exists( '\VuloForm\Forms\Templates' ) ) {
-            $templates = \VuloForm\Forms\Templates::all();
-
-            if ( isset( $templates[ Templates::TEMPLATE_ID ] ) ) {
-                $form_id = (int) VuloForm()->forms->create(
-                    $templates[ Templates::TEMPLATE_ID ]['title'],
-                    $templates[ Templates::TEMPLATE_ID ]['schema'],
-                    'published'
-                );
-            }
         } else {
-            $form_id = 0;
+            $form_id = VuloFormMigration::create_form_from_template( Templates::TEMPLATE_ID );
         }
 
         if ( $form_id ) {
