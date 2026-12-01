@@ -150,7 +150,7 @@ final class MooWoodle {
         $this->services['block']            = new Block();
         $this->services['frontendscripts']  = new FrontendScripts();
         $this->services['endpoint']         = new Endpoint();
-        $this->services['communications']       = new Communications();
+        $this->services['communications']   = new Communications();
         $this->services['vulomail']         = new Integrations\PluginInstaller(
             'vulomail',
             '\VuloMail\VuloMail',
