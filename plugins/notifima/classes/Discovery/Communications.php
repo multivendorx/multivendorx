@@ -36,7 +36,7 @@ class Communications {
 	 * supplies content and the one real precondition (VuloMail not already active).
 	 */
 	public function request_vulomail_notice() {
-		if ( ! is_admin() || $this->is_vulomail_active() ) {
+		if ( ! is_admin() || Engagement::is_plugin_active( 'vulomail/vulomail.php' ) ) {
 			return;
 		}
 
@@ -81,19 +81,4 @@ class Communications {
 		);
 	}
 
-	/**
-	 * Check whether VuloMail is active on this site or network - is_plugin_active() already
-	 * checks both site and network activation, so there's no need to manually merge
-	 * `active_plugins`/`active_sitewide_plugins` the way Tracker::get_tracking_payload() does
-	 * for its full plugin list (a different need - every plugin, not one specific slug).
-	 *
-	 * @return bool
-	 */
-	private function is_vulomail_active() {
-		if ( ! function_exists( 'is_plugin_active' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
-
-		return is_plugin_active( 'vulomail/vulomail.php' );
-	}
 }

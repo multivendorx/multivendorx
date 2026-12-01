@@ -97,34 +97,11 @@ class Notices {
     );
 
     /**
-     * Shared storage instance - also owns notice/campaign state rows (StateManager was
-     * folded into it; see Storage's class docblock).
-     *
-     * @var Storage
-     */
-    private $storage;
-
-    /**
      * In-memory, registered-but-not-yet-persisted notices from this request only.
      *
      * @var array
      */
     private $queue = array();
-
-    /**
-     * Shared telemetry manager - used to decide/render the competing consent prompt.
-     *
-     * @var Telemetry
-     */
-    private $telemetry;
-
-    /**
-     * Event bus - Engagement itself (its listen()/dispatch() methods) - used by campaign
-     * definitions to listen for their trigger event.
-     *
-     * @var Engagement
-     */
-    private $events;
 
     /**
      * Registered campaign definitions, keyed by id.
@@ -134,17 +111,11 @@ class Notices {
     private $campaigns = array();
 
     /**
-     * Constructor.
-     *
-     * @param Storage    $storage   Shared storage instance.
-     * @param Telemetry  $telemetry Shared telemetry manager.
-     * @param Engagement $events    Event bus (Engagement::listen()/dispatch()).
+     * Constructor. Storage/Telemetry/the event bus aren't injected and stored here - they're
+     * the same singleton instances Engagement already exposes globally, read via
+     * Engagement::instance() wherever a method below needs them.
      */
-    public function __construct( Storage $storage, Telemetry $telemetry, Engagement $events ) {
-        $this->storage   = $storage;
-        $this->telemetry = $telemetry;
-        $this->events    = $events;
-
+    public function __construct() {
         add_action( 'admin_notices', array( $this, 'render' ) );
         add_action( 'admin_post_' . self::ACTION, array( $this, 'handle_action' ) );
     }
@@ -208,7 +179,7 @@ class Notices {
         $campaign['id']         = $id;
         $this->campaigns[ $id ] = $campaign;
 
-        $this->events->listen(
+        Engagement::instance()->listen(
             $campaign['trigger']['event'],
             function () use ( $id ) {
                 $this->evaluate( $id );
@@ -235,9 +206,10 @@ class Notices {
         }
 
         $frequency = (array) ( $campaign['frequency'] ?? array() );
+        $storage   = Engagement::instance()->storage;
 
         // Campaign id doubles as the notice id.
-        if ( ! $this->storage->is_notice_eligible( $campaign_id, $frequency, false ) ) {
+        if ( ! $storage->is_notice_eligible( $campaign_id, $frequency, false ) ) {
             return;
         }
 
@@ -253,7 +225,7 @@ class Notices {
             )
         );
 
-        $this->storage->record_campaign_impression( $campaign_id, $campaign['source'] ?? '' );
+        $storage->record_campaign_impression( $campaign_id, $campaign['source'] ?? '' );
     }
 
     /**
@@ -356,7 +328,7 @@ class Notices {
             return; // Duplicate within this request.
         }
 
-        if ( ! $this->storage->is_notice_eligible( $notice['id'], $notice['frequency'], $this->is_operational_type( $notice['type'] ) ) ) {
+        if ( ! Engagement::instance()->storage->is_notice_eligible( $notice['id'], $notice['frequency'], $this->is_operational_type( $notice['type'] ) ) ) {
             return;
         }
 
@@ -404,16 +376,16 @@ class Notices {
 
         switch ( $interaction ) {
             case 'impression':
-                $this->storage->record_notice_impression( $notice_id, $payload['source'] ?? '' );
+                Engagement::instance()->storage->record_notice_impression( $notice_id, $payload['source'] ?? '' );
                 return true;
 
             case 'dismiss':
-                $this->storage->dismiss_notice( $notice_id );
+                Engagement::instance()->storage->dismiss_notice( $notice_id );
                 return true;
 
             case 'snooze':
                 $days = isset( $payload['snooze_days'] ) ? (int) $payload['snooze_days'] : 7;
-                $this->storage->snooze_notice( $notice_id, time() + ( $days * DAY_IN_SECONDS ) );
+                Engagement::instance()->storage->snooze_notice( $notice_id, time() + ( $days * DAY_IN_SECONDS ) );
                 return true;
 
             case 'action':
@@ -433,7 +405,8 @@ class Notices {
             return;
         }
 
-        $consent_due = $this->telemetry->should_prompt_for_consent();
+        $telemetry   = Engagement::instance()->telemetry;
+        $consent_due = $telemetry->should_prompt_for_consent();
 
         $top_notice  = $this->get_eligible_notices()[0] ?? null;
         $notice_wins = $top_notice && ( ! $consent_due || $top_notice['priority'] > 90 );
@@ -444,7 +417,7 @@ class Notices {
         }
 
         if ( $consent_due ) {
-            $this->telemetry->render_consent_prompt();
+            $telemetry->render_consent_prompt();
         }
     }
 
@@ -556,7 +529,7 @@ class Notices {
         check_admin_referer( self::ACTION );
 
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'You do not have permission to do this.', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
+            wp_die( esc_html__( 'You do not have permission to do this.', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
         }
 
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- verified above via check_admin_referer().
@@ -566,7 +539,7 @@ class Notices {
         // phpcs:enable
 
         if ( 'consent' === $kind ) {
-            $this->telemetry->apply_consent_decision( $decision );
+            Engagement::instance()->telemetry->apply_consent_decision( $decision );
         } elseif ( 'notice' === $kind && 'dismiss' === $decision && $notice_id ) {
             $this->handle_interaction( $notice_id, 'dismiss' );
         }

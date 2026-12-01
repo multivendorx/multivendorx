@@ -73,8 +73,8 @@ class Engagement {
      */
     private function __construct() {
         $this->container['storage']   = new Storage();
-        $this->container['telemetry'] = new Telemetry( $this->container['storage'], $this );
-        $this->container['notices']   = new Notices( $this->container['storage'], $this->container['telemetry'], $this );
+        $this->container['telemetry'] = new Telemetry();
+        $this->container['notices']   = new Notices();
 
         // First registered provider's slug wins - see register_provider() and __get()'s
         // 'text_domain' fallback below. Free plugin slugs are also their text domain (i18n.md).
@@ -152,6 +152,43 @@ class Engagement {
     }
 
     /**
+     * Whether a given plugin is active on this site or network. Generic helper, not tied to
+     * any one plugin - used by consuming plugins to check a third-party dependency (e.g.
+     * VuloMail) without each duplicating the same `is_plugin_active()` bootstrap check.
+     *
+     * @param string $plugin_file Plugin file relative to the plugins directory, e.g. 'vulomail/vulomail.php'.
+     * @return bool
+     */
+    public static function is_plugin_active( $plugin_file ) {
+        if ( ! function_exists( 'is_plugin_active' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        return is_plugin_active( $plugin_file );
+    }
+
+    /**
+     * Remove everything the framework itself stored under one plugin's id - called from that
+     * plugin's own uninstall.php. Covers every per-plugin key VuloCloudTracker/register_provider()
+     * generate from `plugin_id` (connection, verification token, daily cron, activation/setup
+     * flags). Deliberately does NOT touch the shared `multivendorx_engagement_settings`/
+     * `multivendorx_engagement_data` options - those hold state (notices, campaigns, telemetry
+     * consent) that other plugins using the framework still need, so uninstalling one plugin
+     * must never wipe them.
+     *
+     * @param string $plugin_id Plugin slug previously passed to register_provider(), e.g. 'notifima'.
+     */
+    public static function uninstall_plugin_data( $plugin_id ) {
+        $plugin_id = sanitize_key( $plugin_id );
+
+        delete_option( $plugin_id . '_vulocloud_connection' );
+        delete_option( $plugin_id . '_engagement_activated_at' );
+        delete_option( $plugin_id . '_engagement_setup_dispatched' );
+        delete_transient( $plugin_id . '_vulocloud_verification_token' );
+        wp_clear_scheduled_hook( $plugin_id . '_site_telemetry_daily' );
+    }
+
+    /**
      * Register a plugin as an Engagement Framework provider.
      *
      * @param string $source         Plugin slug, e.g. 'multivendorx', 'catalogx', 'moowoodle', 'notifima'.
@@ -175,7 +212,7 @@ class Engagement {
             return;
         }
 
-        new Rest( $rest_namespace, $this->container['notices'], $this->container['telemetry'] );
+        new Rest( $rest_namespace );
         $this->registered_namespaces[] = $rest_namespace;
     }
 

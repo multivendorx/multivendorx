@@ -30,38 +30,12 @@ class Telemetry {
     const MAX_QUEUE_SIZE = 100;
 
     /**
-     * Shared storage instance.
-     *
-     * @var Storage
-     */
-    private $storage;
-
-    /**
-     * Event bus - used only for text_domain(), so the consent prompt below translates under
-     * whichever plugin registered as a provider first (see Engagement::$text_domain).
-     *
-     * @var Engagement
-     */
-    private $events;
-
-    /**
-     * Constructor.
-     *
-     * @param Storage    $storage Shared storage instance.
-     * @param Engagement $events  Event bus (Engagement::listen()/dispatch()).
-     */
-    public function __construct( Storage $storage, Engagement $events ) {
-        $this->storage = $storage;
-        $this->events  = $events;
-    }
-
-    /**
      * Current consent record.
      *
      * @return array
      */
     public function get_consent() {
-        return $this->storage->get_settings()['telemetry_consent'];
+        return Engagement::instance()->storage->get_settings()['telemetry_consent'];
     }
 
     /**
@@ -136,9 +110,10 @@ class Telemetry {
             )
         );
 
-        $data                = $this->storage->get_data();
+        $storage             = Engagement::instance()->storage;
+        $data                = $storage->get_data();
         $data['event_queue'] = array();
-        $this->storage->save_data( $data );
+        $storage->save_data( $data );
     }
 
     /**
@@ -150,7 +125,8 @@ class Telemetry {
      * @param array  $changes Fields to merge into telemetry_consent.
      */
     private function set_consent_status( $status, array $changes ) {
-        $settings        = $this->storage->get_settings();
+        $storage         = Engagement::instance()->storage;
+        $settings        = $storage->get_settings();
         $previous_status = $settings['telemetry_consent']['status'];
 
         if ( $previous_status === $status ) {
@@ -159,7 +135,7 @@ class Telemetry {
 
         $settings['telemetry_consent']           = array_merge( $settings['telemetry_consent'], $changes );
         $settings['telemetry_consent']['status'] = $status;
-        $this->storage->save_settings( $settings );
+        $storage->save_settings( $settings );
 
         do_action( 'multivendorx_engagement_telemetry_consent_changed', $status, $previous_status );
     }
@@ -188,7 +164,8 @@ class Telemetry {
             return;
         }
 
-        $data = $this->storage->get_data();
+        $storage = Engagement::instance()->storage;
+        $data    = $storage->get_data();
 
         $entry = array(
             'event'     => sanitize_key( $event ),
@@ -207,7 +184,7 @@ class Telemetry {
             $data['event_queue'] = array_slice( $data['event_queue'], -1 * self::MAX_QUEUE_SIZE );
         }
 
-        $this->storage->save_data( $data );
+        $storage->save_data( $data );
     }
 
     /**
@@ -237,7 +214,8 @@ class Telemetry {
      * @param int $max_age_seconds Entries older than this are dropped. Default 7 days.
      */
     public function clean_expired_queue( $max_age_seconds = WEEK_IN_SECONDS ) {
-        $data                = $this->storage->get_data();
+        $storage             = Engagement::instance()->storage;
+        $data                = $storage->get_data();
         $now                 = time();
         $data['event_queue'] = array_values(
             array_filter(
@@ -247,7 +225,7 @@ class Telemetry {
                 }
             )
         );
-        $this->storage->save_data( $data );
+        $storage->save_data( $data );
     }
 
     /**
@@ -263,7 +241,8 @@ class Telemetry {
 
         $this->clean_expired_queue();
 
-        $data = $this->storage->get_data();
+        $storage = Engagement::instance()->storage;
+        $data    = $storage->get_data();
         if ( empty( $data['event_queue'] ) ) {
             return null;
         }
@@ -300,7 +279,7 @@ class Telemetry {
         }
 
         $data['event_queue'] = array();
-        $this->storage->save_data( $data );
+        $storage->save_data( $data );
 
         return true;
     }
@@ -311,17 +290,17 @@ class Telemetry {
     public function render_consent_prompt() {
         ?>
         <div class="notice notice-info multivendorx-engagement-consent">
-            <p><strong><?php echo esc_html( __( 'Help us improve', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></strong></p>
-            <p><?php echo esc_html( __( 'Share anonymous usage data to help us improve. No personal or customer data is collected.', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></p>
+            <p><strong><?php echo esc_html( __( 'Help us improve', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></strong></p>
+            <p><?php echo esc_html( __( 'Share anonymous usage data to help us improve. No personal or customer data is collected.', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></p>
             <p>
                 <a class="button button-primary" style="margin-right: 6px;" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'accept' ) ); ?>">
-                    <?php echo esc_html( __( 'Accept', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                    <?php echo esc_html( __( 'Accept', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
                 <a class="button button-secondary" style="margin-right: 6px;" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'decline' ) ); ?>">
-                    <?php echo esc_html( __( 'Decline', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                    <?php echo esc_html( __( 'Decline', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
                 <a class="button button-link" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'dismiss' ) ); ?>">
-                    <?php echo esc_html( __( 'Not now', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                    <?php echo esc_html( __( 'Not now', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
             </p>
         </div>

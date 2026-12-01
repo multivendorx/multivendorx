@@ -19,37 +19,23 @@ defined( 'ABSPATH' ) || exit;
 class Rest {
 
     /**
-     * Owning REST namespace.
+     * Owning REST namespace - the one thing here that genuinely differs per instance (a new
+     * Rest is constructed per consuming plugin's namespace, see Engagement::register_provider()).
+     * Notices/Telemetry are NOT also stored as properties - they're the same singleton
+     * instances Engagement already exposes globally, so every method below reads them via
+     * Engagement::instance() instead of keeping a second, redundant copy of the reference.
      *
      * @var string
      */
     private $namespace;
 
     /**
-     * Shared notice manager.
-     *
-     * @var Notices
-     */
-    private $notices;
-
-    /**
-     * Shared telemetry manager.
-     *
-     * @var Telemetry
-     */
-    private $telemetry;
-
-    /**
      * Constructor.
      *
-     * @param string    $rest_namespace Consuming plugin's own REST namespace (e.g. 'your-plugin-slug/v1').
-     * @param Notices   $notices        Shared notice manager.
-     * @param Telemetry $telemetry      Shared telemetry manager.
+     * @param string $rest_namespace Consuming plugin's own REST namespace (e.g. 'your-plugin-slug/v1').
      */
-    public function __construct( $rest_namespace, Notices $notices, Telemetry $telemetry ) {
+    public function __construct( $rest_namespace ) {
         $this->namespace = $rest_namespace;
-        $this->notices   = $notices;
-        $this->telemetry = $telemetry;
 
         add_action( 'rest_api_init', array( $this, 'register_routes' ) );
     }
@@ -126,7 +112,7 @@ class Rest {
      * @return \WP_REST_Response
      */
     public function get_notices() {
-        return rest_ensure_response( $this->notices->get_eligible_notices() );
+        return rest_ensure_response( Engagement::instance()->notices->get_eligible_notices() );
     }
 
     /**
@@ -136,7 +122,7 @@ class Rest {
      * @return \WP_REST_Response|\WP_Error
      */
     public function post_interaction( \WP_REST_Request $request ) {
-        $result = $this->notices->handle_interaction(
+        $result = Engagement::instance()->notices->handle_interaction(
             $request->get_param( 'id' ),
             sanitize_key( (string) $request->get_param( 'interaction' ) ),
             (array) $request->get_param( 'payload' )
@@ -155,10 +141,12 @@ class Rest {
      * @return \WP_REST_Response
      */
     public function get_preferences() {
+        $telemetry = Engagement::instance()->telemetry;
+
         return rest_ensure_response(
             array(
-                'telemetry_consent' => $this->telemetry->get_consent(),
-                'should_prompt'     => $this->telemetry->should_prompt_for_consent(),
+                'telemetry_consent' => $telemetry->get_consent(),
+                'should_prompt'     => $telemetry->should_prompt_for_consent(),
             )
         );
     }
@@ -170,12 +158,13 @@ class Rest {
      * @return \WP_REST_Response|\WP_Error
      */
     public function post_consent( \WP_REST_Request $request ) {
-        $decision = sanitize_key( (string) $request->get_param( 'decision' ) );
+        $telemetry = Engagement::instance()->telemetry;
+        $decision  = sanitize_key( (string) $request->get_param( 'decision' ) );
 
-        if ( ! $this->telemetry->apply_consent_decision( $decision ) ) {
+        if ( ! $telemetry->apply_consent_decision( $decision ) ) {
             return new \WP_Error( 'engagement_invalid_consent_decision', 'Unknown consent decision.', array( 'status' => 400 ) );
         }
 
-        return rest_ensure_response( array( 'telemetry_consent' => $this->telemetry->get_consent() ) );
+        return rest_ensure_response( array( 'telemetry_consent' => $telemetry->get_consent() ) );
     }
 }
