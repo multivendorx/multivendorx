@@ -178,6 +178,7 @@ final class CatalogX {
         $this->services['session']         = new Core\Session();
         $this->services['quotecart']       = new Core\QuoteCart();
         $this->services['communications']  = new Communications();
+        $this->services['engagement']      = new EngagementProvider();
         // Load all active modules.
         $this->services['modules']->load_active_modules();
 

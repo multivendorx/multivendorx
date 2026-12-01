@@ -2,6 +2,7 @@
 import { createRoot } from '@wordpress/element';
 import { BrowserRouter } from 'react-router-dom';
 import App from './app';
+import DeactivationPopup from './components/DeactivationPopup/DeactivationPopup';
 import { configureZyra, initializeModules } from '@zyra/core';
 
 configureZyra(appLocalizer);
@@ -28,6 +29,14 @@ function mount() {
 				<App />
 			</BrowserRouter>
 		);
+	}
+
+	// Plugins-screen deactivation popup - separate mount point, printed only on that page
+	// (Tracker::wrap_deactivate_link), never alongside admin-main-wrapper.
+	const deactivationPopupRoot = document.getElementById('catalogx-deactivation-popup');
+
+	if (deactivationPopupRoot) {
+		createRoot(deactivationPopupRoot).render(<DeactivationPopup />);
 	}
 }
 
