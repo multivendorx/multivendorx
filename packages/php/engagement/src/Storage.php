@@ -204,12 +204,9 @@ class Storage {
      */
     private function default_campaign_state() {
         return array(
-            'source'       => '',
-            'eligible'     => false,
-            'impressions'  => 0,
-            'completed'    => false,
-            'last_shown'   => null,
-            'completed_at' => null,
+            'source'      => '',
+            'impressions' => 0,
+            'last_shown'  => null,
         );
     }
 
@@ -261,7 +258,7 @@ class Storage {
     }
 
     /**
-     * Mark a campaign eligible/shown/completed and bump its impression counter.
+     * Record a shown impression for a campaign and bump its impression counter.
      *
      * @param string $campaign_id Campaign id.
      * @param string $source      Owning plugin slug.
@@ -272,19 +269,6 @@ class Storage {
         $state['impressions'] = (int) $state['impressions'] + 1;
         $state['last_shown']  = time();
         $state['source']      = $source ? $source : $state['source'];
-
-        $this->save_state_row( 'campaigns', $campaign_id, $state );
-    }
-
-    /**
-     * Mark a campaign completed - completed campaigns are never shown again.
-     *
-     * @param string $campaign_id Campaign id.
-     */
-    public function complete_campaign( $campaign_id ) {
-        $state                 = $this->get_campaign_state( $campaign_id );
-        $state['completed']    = true;
-        $state['completed_at'] = time();
 
         $this->save_state_row( 'campaigns', $campaign_id, $state );
     }

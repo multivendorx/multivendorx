@@ -72,7 +72,7 @@ class EngagementProvider {
      * seeds an 'undecided' shared record, it never overwrites a later shared decision.
      */
     private function migrate_existing_consent() {
-        $shared_consent = Engagement::instance()->telemetry()->get_consent();
+        $shared_consent = Engagement::instance()->telemetry->get_consent();
         if ( 'undecided' !== $shared_consent['status'] ) {
             return;
         }
@@ -83,16 +83,16 @@ class EngagementProvider {
         }
 
         if ( 'yes' === $existing ) {
-            Engagement::instance()->telemetry()->accept();
+            Engagement::instance()->telemetry->accept();
         } else {
-            Engagement::instance()->telemetry()->decline();
+            Engagement::instance()->telemetry->decline();
         }
     }
 
     /**
      * Register Notifima's onboarding campaign, shown once `setup_completed` fires. Not gated
      * on usage duration - onboarding is a first-run moment. Priority competes fairly with the
-     * consent prompt and other notices (see Manager::CONSENT_PRIORITY), nothing is hardcoded
+     * consent prompt and other notices (priority must exceed 90 to win, see Notices::render()), nothing is hardcoded
      * to go first. Hooked to `init`, same early-textdomain reason as register().
      */
     public function register_campaigns() {
@@ -100,7 +100,7 @@ class EngagementProvider {
             return;
         }
 
-        Engagement::instance()->notices()->request(
+        Engagement::instance()->notices->request(
             array(
                 'kind'      => 'campaign',
                 'id'        => 'notifima_product_discovery',
@@ -142,10 +142,10 @@ class EngagementProvider {
      * consent is currently accepted (checked inside TelemetryManager::queue_event()).
      */
     public function dispatch_feature_used_event() {
-        Engagement::instance()->dispatch_for(
-            self::SOURCE,
+        Engagement::instance()->dispatch(
             'feature_used',
-            array( 'feature' => 'stock_alerts' )
+            array( 'feature' => 'stock_alerts' ),
+            self::SOURCE
         );
     }
 
@@ -163,6 +163,6 @@ class EngagementProvider {
 
         update_option( 'notifima_engagement_setup_dispatched', 1, false );
 
-        Engagement::instance()->dispatch_for( self::SOURCE, 'setup_completed' );
+        Engagement::instance()->dispatch( 'setup_completed', array(), self::SOURCE );
     }
 }

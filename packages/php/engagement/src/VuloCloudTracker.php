@@ -101,7 +101,7 @@ class VuloCloudTracker {
             return false;
         }
 
-        return Engagement::instance()->telemetry()->has_valid_consent();
+        return Engagement::instance()->telemetry->has_valid_consent();
     }
 
     /**
@@ -232,8 +232,11 @@ class VuloCloudTracker {
     public function get_verification_token() {
         $token = get_transient( $this->verification_transient_key() );
         if ( ! is_string( $token ) || '' === $token ) {
-            $message = __( 'No registration is in progress.', $this->config['plugin_id'] ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
-            return new \WP_Error( 'vulocloud_no_pending_verification', $message, array( 'status' => 404 ) );
+            return new \WP_Error(
+                'vulocloud_no_pending_verification',
+                __( 'No registration is in progress.', $this->config['plugin_id'] ), // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
+                array( 'status' => 404 )
+            );
         }
 
         $response = new \WP_REST_Response(
@@ -349,9 +352,7 @@ class VuloCloudTracker {
         }
         $active_plugins = array_values( array_unique( $active_plugins ) );
 
-        $theme         = wp_get_theme();
-        $server_header = filter_input( INPUT_SERVER, 'SERVER_SOFTWARE', FILTER_UNSAFE_RAW );
-
+        $theme        = wp_get_theme();
         $current_user = wp_get_current_user();
         $email        = $current_user->exists() && $current_user->user_email
             ? $current_user->user_email
@@ -366,7 +367,7 @@ class VuloCloudTracker {
             'Multisite'          => is_multisite(),
             'File Location'      => ABSPATH,
             'Email'              => sanitize_email( $email ),
-            'Server'             => sanitize_text_field( (string) ( $server_header ?? getenv( 'SERVER_SOFTWARE' ) ) ),
+            'Server'             => sanitize_text_field( (string) ( filter_input( INPUT_SERVER, 'SERVER_SOFTWARE', FILTER_UNSAFE_RAW ) ?? getenv( 'SERVER_SOFTWARE' ) ) ),
             'Text Direction'     => is_rtl() ? 'rtl' : 'ltr',
             'Theme'              => sanitize_text_field( (string) $theme->get( 'Name' ) ),
             'Theme Version'      => sanitize_text_field( (string) $theme->get( 'Version' ) ),
@@ -493,8 +494,7 @@ class VuloCloudTracker {
      * @return bool
      */
     private function send_one_time_report( array $payload, string $purpose = 'one_time_report' ): bool {
-        $registration_body = $this->registration_body( $payload, $purpose );
-        $response           = $this->post( '/connected-sites/register', $registration_body, true );
+        $response = $this->post( '/connected-sites/register', $this->registration_body( $payload, $purpose ), true );
 
         $log_context = 'vulocloud_one_time_register_' . $this->config['plugin_id'];
         $body        = $this->parse_response( $response, array( 'siteId', 'reportToken' ), $log_context );
@@ -555,7 +555,7 @@ class VuloCloudTracker {
                 'timeout'    => $timeout,
                 'blocking'   => $blocking,
                 'headers'    => array( 'Content-Type' => 'application/json' ),
-                'user-agent' => $this->get_user_agent(),
+                'user-agent' => $this->config['plugin_id'] . ' Tracker/' . $this->config['plugin_version'] . '; ' . md5( esc_url_raw( home_url( '/' ) ) ),
                 'body'       => wp_json_encode( $body ),
             )
         );
@@ -666,8 +666,7 @@ class VuloCloudTracker {
      * @param array $fields Partial connection fields.
      */
     private function save_connection( array $fields ): void {
-        $connection = array_merge( $this->get_connection(), $fields );
-        update_option( $this->connection_option_key(), $connection, false );
+        update_option( $this->connection_option_key(), array_merge( $this->get_connection(), $fields ), false );
     }
 
     /**
@@ -677,14 +676,6 @@ class VuloCloudTracker {
         delete_option( $this->connection_option_key() );
     }
 
-    /**
-     * User-Agent sent on every VuloCloud request.
-     *
-     * @return string
-     */
-    private function get_user_agent(): string {
-        return $this->config['plugin_id'] . ' Tracker/' . $this->config['plugin_version'] . '; ' . md5( esc_url_raw( home_url( '/' ) ) );
-    }
 
     /**
      * 32 raw key bytes derived from this site's auth salt.
@@ -775,8 +766,8 @@ class VuloCloudTracker {
 
         // Nonce/action travel as data attributes on the same mount point rather than a separate
         // wp_localize_script() call - one fewer inline <script> and global for the popup to read.
-        $links['deactivate'] = str_replace( '<a ', '<a id="' . esc_attr( $this->link_id() ) . '" ', $links['deactivate'] )
-            . '<div id="' . esc_attr( $this->popup_root_id() ) . '"'
+        $links['deactivate'] = str_replace( '<a ', '<a id="' . esc_attr( $this->config['plugin_id'] . '-deactivate-link' ) . '" ', $links['deactivate'] )
+            . '<div id="' . esc_attr( $this->config['plugin_id'] . '-deactivation-popup' ) . '"'
             . ' data-deactivate-url="' . esc_attr( $deactivate_url ) . '"'
             . ' data-action="' . esc_attr( $this->ajax_action() ) . '"'
             . ' data-nonce="' . esc_attr( wp_create_nonce( $this->nonce_action() ) ) . '"'
@@ -857,21 +848,4 @@ class VuloCloudTracker {
         return $this->config['plugin_id'] . '_deactivation_nonce';
     }
 
-    /**
-     * DOM id of the "Deactivate" link the popup listens for clicks on.
-     *
-     * @return string
-     */
-    private function link_id(): string {
-        return $this->config['plugin_id'] . '-deactivate-link';
-    }
-
-    /**
-     * DOM id of the popup's own mount point/data-attribute carrier.
-     *
-     * @return string
-     */
-    private function popup_root_id(): string {
-        return $this->config['plugin_id'] . '-deactivation-popup';
-    }
 }

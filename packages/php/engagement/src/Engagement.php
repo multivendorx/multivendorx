@@ -13,12 +13,15 @@ defined( 'ABSPATH' ) || exit;
  * Main entry point for the shared MultivendorX Engagement Framework. One singleton per
  * request, shared by every consuming plugin.
  *
- * Usage from a consuming plugin:
+ * Exposes its services (`notices`, `telemetry`, `text_domain`) the same way every plugin's own
+ * bootstrap class does (see e.g. Notifima\Notifima::__get()) - a container array plus a magic
+ * __get(), so a consuming plugin reads them as plain properties, no accessor methods needed:
  *
  *     Engagement::instance()->register_provider( 'your-plugin-slug', 'your-plugin-slug/v1' );
- *     Engagement::instance()->notices()->request( [ 'kind' => 'notice', ... ] );
- *     Engagement::instance()->notices()->request( [ 'kind' => 'campaign', ... ] );
- *     Engagement::instance()->dispatch_for( 'your-plugin-slug', 'setup_completed', [ ... ] );
+ *     Engagement::instance()->notices->request( [ 'kind' => 'notice', ... ] );
+ *     Engagement::instance()->notices->request( [ 'kind' => 'campaign', ... ] );
+ *     Engagement::instance()->telemetry->get_consent();
+ *     Engagement::instance()->dispatch( 'setup_completed', [ ... ], 'your-plugin-slug' );
  *
  * @package MultivendorX\Engagement
  */
@@ -32,29 +35,17 @@ class Engagement {
     private static $instance = null;
 
     /**
-     * Shared storage instance.
+     * Services exposed as plain properties via __get() - 'storage', 'notices', 'telemetry',
+     * 'text_domain'. Not a general-purpose bag; every key is set once in the constructor (or,
+     * for 'text_domain', updated once by register_provider()) and nowhere else.
      *
-     * @var Storage
+     * @var array<string, mixed>
      */
-    private $storage;
+    private $container = array();
 
     /**
-     * Shared notice manager - also owns campaign definitions (CampaignManager was folded into
-     * it; see Notices' class docblock).
-     *
-     * @var Notices
-     */
-    private $notices;
-
-    /**
-     * Shared telemetry manager.
-     *
-     * @var Telemetry
-     */
-    private $telemetry;
-
-    /**
-     * Event listeners, keyed by event name.
+     * Event listeners, keyed by event name. Internal only - never exposed via __get(), since
+     * nothing outside dispatch()/listen() needs direct access to the listener list itself.
      *
      * @var array<string, callable[]>
      */
@@ -69,7 +60,7 @@ class Engagement {
 
     /**
      * Registered providers, keyed by plugin slug - the slug passed to register_provider(),
-     * value is that provider's own REST namespace. Used by dispatch_for() to validate a source
+     * value is that provider's own REST namespace. Used by dispatch() to validate a source
      * before attributing an event to it, so a typo'd/unregistered slug can't silently queue
      * telemetry under a product name nothing ever registered.
      *
@@ -78,26 +69,19 @@ class Engagement {
     private $providers = array();
 
     /**
-     * Text domain used for the framework's own UI strings (consent prompt, permission-denied
-     * message, VuloCloud transport errors) - the first registered provider's slug, since free
-     * plugin slugs are also their text domain (see i18n.md). Framework UI only ever renders for
-     * one plugin's admin context per request, so "first registrant wins" is enough - there's no
-     * need to track a domain per notice/campaign.
-     *
-     * @var string
-     */
-    private $text_domain = '';
-
-    /**
      * Private constructor - use instance().
      */
     private function __construct() {
-        $this->storage   = new Storage();
-        $this->telemetry = new Telemetry( $this->storage, $this );
-        $this->notices   = new Notices( $this->storage, $this->telemetry, $this );
+        $this->container['storage']   = new Storage();
+        $this->container['telemetry'] = new Telemetry( $this->container['storage'], $this );
+        $this->container['notices']   = new Notices( $this->container['storage'], $this->container['telemetry'], $this );
+
+        // First registered provider's slug wins - see register_provider() and __get()'s
+        // 'text_domain' fallback below. Free plugin slugs are also their text domain (i18n.md).
+        $this->container['text_domain'] = 'default';
 
         add_action( 'init', array( $this, 'ensure_telemetry_cron_scheduled' ) );
-        add_action( 'multivendorx_engagement_telemetry_transmit', array( $this->telemetry, 'transmit_queued_events' ) );
+        add_action( 'multivendorx_engagement_telemetry_transmit', array( $this->container['telemetry'], 'transmit_queued_events' ) );
     }
 
     /**
@@ -114,53 +98,36 @@ class Engagement {
     }
 
     /**
-     * Run local listeners, then queue the event for optional telemetry. No product attribution -
-     * use dispatch_for() when the caller is a registered provider and wants its events attributed.
-     * Kept working as-is for backward compatibility with existing callers.
-     *
-     * @param string $event   Event name.
-     * @param array  $payload Event payload.
-     */
-    public function dispatch( $event, array $payload = array() ) {
-        $this->run_listeners( $event, $payload );
-        $this->telemetry->queue_event( $event, $payload );
-    }
-
-    /**
-     * Same as dispatch(), but attributes the event to a specific registered provider - the
-     * source is passed as a separate argument, never written into $payload, so local listeners
-     * keep receiving exactly the payload the caller gave them. Unlike a mutable "current plugin"
-     * property, this is safe when multiple plugins' hooks run in the same request: each call
-     * states its own source explicitly, nothing is left to ambient/global state.
-     *
-     * @param string $source  Plugin slug previously passed to register_provider().
-     * @param string $event   Event name.
-     * @param array  $payload Event payload - unchanged, no 'product' key added here.
-     * @return true|\WP_Error True on success, WP_Error if $source was never registered.
-     */
-    public function dispatch_for( $source, $event, array $payload = array() ) {
-        $source = sanitize_key( $source );
-
-        if ( ! isset( $this->providers[ $source ] ) ) {
-            return new \WP_Error( 'engagement_unregistered_source', 'Source is not a registered provider.' );
-        }
-
-        $this->run_listeners( $event, $payload );
-        $this->telemetry->queue_event( $event, $payload, $source );
-
-        return true;
-    }
-
-    /**
-     * Shared listener-running step for dispatch() and dispatch_for().
+     * Run local listeners, then queue the event for optional telemetry. $source is optional -
+     * omit it (as every existing caller before provider attribution existed did, and backward
+     * compatibility keeps working) for an unattributed event, or pass a plugin slug previously
+     * given to register_provider() to attribute it. The source is a plain argument, never
+     * written into $payload, so local listeners keep receiving exactly the payload the caller
+     * gave them - and unlike a mutable "current plugin" property, this is safe when multiple
+     * plugins' hooks run in the same request: each call states its own source explicitly,
+     * nothing is left to ambient/global state.
      *
      * @param string $event   Event name.
      * @param array  $payload Event payload, passed through unchanged.
+     * @param string $source  Optional plugin slug previously passed to register_provider().
+     * @return true|\WP_Error True on success, WP_Error if a given $source was never registered.
      */
-    private function run_listeners( $event, array $payload ) {
+    public function dispatch( $event, array $payload = array(), $source = '' ) {
+        if ( $source ) {
+            $source = sanitize_key( $source );
+
+            if ( ! isset( $this->providers[ $source ] ) ) {
+                return new \WP_Error( 'engagement_unregistered_source', 'Source is not a registered provider.' );
+            }
+        }
+
         foreach ( $this->listeners[ $event ] ?? array() as $callback ) {
             call_user_func( $callback, $payload );
         }
+
+        $this->container['telemetry']->queue_event( $event, $payload, $source );
+
+        return true;
     }
 
     /**
@@ -200,62 +167,31 @@ class Engagement {
 
         $this->providers[ $source ] = $rest_namespace;
 
-        if ( ! $this->text_domain ) {
-            $this->text_domain = $source;
+        if ( 'default' === $this->container['text_domain'] ) {
+            $this->container['text_domain'] = $source;
         }
 
         if ( in_array( $rest_namespace, $this->registered_namespaces, true ) ) {
             return;
         }
 
-        new Rest( $rest_namespace, $this->notices, $this->telemetry );
+        new Rest( $rest_namespace, $this->container['notices'], $this->container['telemetry'] );
         $this->registered_namespaces[] = $rest_namespace;
     }
 
     /**
-     * Get the shared notice manager.
+     * Magic getter - exposes $container entries ('storage', 'notices', 'telemetry',
+     * 'text_domain') as plain properties, same convention as every plugin's own bootstrap
+     * class (e.g. Notifima\Notifima::__get()).
      *
-     * @return Notices
+     * @param  mixed $property Property name.
+     * @return mixed|\WP_Error Container value, or WP_Error for an unknown property.
      */
-    public function notices() {
-        return $this->notices;
-    }
+    public function __get( $property ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.propertyFound
+        if ( array_key_exists( $property, $this->container ) ) {
+            return $this->container[ $property ];
+        }
 
-    /**
-     * The event bus is Engagement itself (see listen()/dispatch() above).
-     *
-     * @return self
-     */
-    public function events() {
-        return $this;
-    }
-
-    /**
-     * Get the shared telemetry manager.
-     *
-     * @return Telemetry
-     */
-    public function telemetry() {
-        return $this->telemetry;
-    }
-
-    /**
-     * Get the shared storage instance - also owns notice/campaign state rows (StateManager
-     * was folded into it, see Storage's class docblock).
-     *
-     * @return Storage
-     */
-    public function storage() {
-        return $this->storage;
-    }
-
-    /**
-     * Text domain to translate the framework's own UI strings under - see $text_domain.
-     * Falls back to 'default' (untranslated passthrough) if no provider has registered yet.
-     *
-     * @return string
-     */
-    public function text_domain() {
-        return $this->text_domain ?: 'default';
+        return new \WP_Error( sprintf( 'Call to unknown property %s.', $property ) );
     }
 }

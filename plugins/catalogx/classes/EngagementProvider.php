@@ -75,7 +75,7 @@ class EngagementProvider {
     /**
      * Register CatalogX's onboarding campaign, shown once `setup_completed` fires. Not gated
      * on usage duration - onboarding is a first-run moment. Priority competes fairly with the
-     * consent prompt and other notices (see Manager::CONSENT_PRIORITY), nothing is hardcoded
+     * consent prompt and other notices (priority must exceed 90 to win, see Notices::render()), nothing is hardcoded
      * to go first. Hooked to `init`, same early-textdomain reason as register().
      */
     public function register_campaigns() {
@@ -83,7 +83,7 @@ class EngagementProvider {
             return;
         }
 
-        Engagement::instance()->notices()->request(
+        Engagement::instance()->notices->request(
             array(
                 'kind'      => 'campaign',
                 'id'        => 'catalogx_product_discovery',
@@ -131,7 +131,7 @@ class EngagementProvider {
 
         update_option( self::SETUP_DISPATCHED_FLAG, 1, false );
 
-        Engagement::instance()->dispatch_for( self::SOURCE, 'setup_completed' );
+        Engagement::instance()->dispatch( 'setup_completed', array(), self::SOURCE );
     }
 
     /**
@@ -141,10 +141,10 @@ class EngagementProvider {
      * inside TelemetryManager::queue_event()).
      */
     public function dispatch_feature_used_event() {
-        Engagement::instance()->dispatch_for(
-            self::SOURCE,
+        Engagement::instance()->dispatch(
             'feature_used',
-            array( 'feature' => 'enquiry' )
+            array( 'feature' => 'enquiry' ),
+            self::SOURCE
         );
     }
 }

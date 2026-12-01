@@ -15,23 +15,17 @@ defined( 'ABSPATH' ) || exit;
  * event fires, so splitting them into two classes/entry points added indirection without a real
  * difference in responsibility). A caller distinguishes the two via `$definition['kind']`:
  *
- *     Engagement::instance()->notices()->request( [ 'kind' => 'notice', ... ] );
- *     Engagement::instance()->notices()->request( [ 'kind' => 'campaign', 'trigger' => [ ... ], ... ] );
+ *     Engagement::instance()->notices->request( [ 'kind' => 'notice', ... ] );
+ *     Engagement::instance()->notices->request( [ 'kind' => 'campaign', 'trigger' => [ ... ], ... ] );
  *
  * Also owns rendering: `admin_notices`/`admin_post` as plain WordPress admin notices, no
  * JavaScript. render() picks between the top eligible notice and Telemetry's consent
- * prompt by comparing priorities (see CONSENT_PRIORITY).
+ * prompt by comparing priorities - the consent prompt wins unless a notice's priority is
+ * above 90 (see render()).
  *
  * @package MultivendorX\Engagement
  */
 class Notices {
-
-    /**
-     * Valid values for `$definition['kind']` passed to request().
-     *
-     * @var string[]
-     */
-    const KINDS = array( 'notice', 'campaign' );
 
     /**
      * Admin-post.php action name for every dismiss/consent-decision link this class renders.
@@ -39,15 +33,6 @@ class Notices {
      * @var string
      */
     const ACTION = 'multivendorx_engagement_action';
-
-    /**
-     * Telemetry consent's priority on the same scale notices use (DEFAULT_PRIORITIES below).
-     *
-     * @var int
-     */
-    const CONSENT_PRIORITY = 90;
-
-    const LAYOUTS = array( 'banner', 'card', 'inline' );
 
     /**
      * Valid notice types, each mapped to its default priority. A single source of truth -
@@ -151,9 +136,9 @@ class Notices {
     /**
      * Constructor.
      *
-     * @param Storage          $storage   Shared storage instance.
-     * @param Telemetry $telemetry Shared telemetry manager.
-     * @param Engagement       $events    Event bus (Engagement::listen()/dispatch()).
+     * @param Storage    $storage   Shared storage instance.
+     * @param Telemetry  $telemetry Shared telemetry manager.
+     * @param Engagement $events    Event bus (Engagement::listen()/dispatch()).
      */
     public function __construct( Storage $storage, Telemetry $telemetry, Engagement $events ) {
         $this->storage   = $storage;
@@ -169,8 +154,8 @@ class Notices {
      * `'notice'` is validated and added to the queue immediately if eligible; `'campaign'` is
      * registered and only turned into a queued notice once its trigger event fires and it's
      * found eligible (see evaluate()). Dispatches to register_notice()/register_campaign() by
-     * name rather than an if/else - safe because $kind is already checked against self::KINDS,
-     * so it can only ever be one of the two method names that actually exist.
+     * name rather than an if/else - safe because $kind is already checked against the list
+     * below, so it can only ever be one of the two method names that actually exist.
      *
      * @param array $definition Notice or campaign definition - see class docblock.
      * @return bool|\WP_Error True on success, WP_Error on validation failure.
@@ -178,7 +163,7 @@ class Notices {
     public function request( array $definition ) {
         $kind = isset( $definition['kind'] ) ? sanitize_key( $definition['kind'] ) : '';
 
-        if ( ! in_array( $kind, self::KINDS, true ) ) {
+        if ( ! in_array( $kind, array( 'notice', 'campaign' ), true ) ) {
             return new \WP_Error( 'engagement_invalid_kind', "Request requires 'kind' to be 'notice' or 'campaign'." );
         }
 
@@ -204,39 +189,6 @@ class Notices {
     }
 
     /**
-     * Update fields on a previously requested (still pending) notice.
-     *
-     * @param string $notice_id Notice id.
-     * @param array  $changes   Partial fields to override.
-     * @return bool|\WP_Error
-     */
-    public function update( $notice_id, array $changes ) {
-        if ( ! isset( $this->queue[ $notice_id ] ) ) {
-            return new \WP_Error( 'engagement_notice_not_found', 'Notice is not currently queued.' );
-        }
-
-        $merged     = array_replace_recursive( $this->queue[ $notice_id ], $changes );
-        $normalized = $this->normalize( $merged );
-
-        if ( is_wp_error( $normalized ) ) {
-            return $normalized;
-        }
-
-        $this->queue[ $notice_id ] = $normalized;
-
-        return true;
-    }
-
-    /**
-     * Cancel a queued notice outright (it will not be sent to the frontend this request).
-     *
-     * @param string $notice_id Notice id.
-     */
-    public function cancel( $notice_id ) {
-        unset( $this->queue[ $notice_id ] );
-    }
-
-    /**
      * Register a campaign definition. Ignored if the id is already registered.
      *
      * @param array $campaign Campaign definition.
@@ -256,9 +208,8 @@ class Notices {
         $campaign['id']         = $id;
         $this->campaigns[ $id ] = $campaign;
 
-        $event = $campaign['trigger']['event'];
         $this->events->listen(
-            $event,
+            $campaign['trigger']['event'],
             function () use ( $id ) {
                 $this->evaluate( $id );
             }
@@ -278,27 +229,21 @@ class Notices {
             return;
         }
 
-        $state = $this->storage->get_campaign_state( $campaign_id );
-        if ( ! empty( $state['completed'] ) ) {
-            return;
-        }
-
-        $trigger      = $campaign['trigger'];
-        $minimum_days = isset( $trigger['minimum_usage_days'] ) ? (int) $trigger['minimum_usage_days'] : 0;
+        $minimum_days = isset( $campaign['trigger']['minimum_usage_days'] ) ? (int) $campaign['trigger']['minimum_usage_days'] : 0;
         if ( $minimum_days > 0 && ! $this->meets_minimum_usage_days( $campaign, $minimum_days ) ) {
             return;
         }
 
         $frequency = (array) ( $campaign['frequency'] ?? array() );
-        $notice_id = $campaign_id; // Campaign id doubles as the notice id.
 
-        if ( ! $this->storage->is_notice_eligible( $notice_id, $frequency, false ) ) {
+        // Campaign id doubles as the notice id.
+        if ( ! $this->storage->is_notice_eligible( $campaign_id, $frequency, false ) ) {
             return;
         }
 
         $this->register_notice(
             array(
-                'id'        => $notice_id,
+                'id'        => $campaign_id,
                 'type'      => $campaign['type'] ?? 'product_discovery',
                 'source'    => $campaign['source'] ?? '',
                 'priority'  => $campaign['priority'] ?? null,
@@ -349,7 +294,7 @@ class Notices {
         }
 
         $layout = isset( $notice['content']['layout'] ) ? $notice['content']['layout'] : 'card';
-        if ( ! in_array( $layout, self::LAYOUTS, true ) ) {
+        if ( ! in_array( $layout, array( 'banner', 'card', 'inline' ), true ) ) {
             return new \WP_Error( 'engagement_invalid_notice', 'Notice layout is invalid.' );
         }
 
@@ -411,8 +356,7 @@ class Notices {
             return; // Duplicate within this request.
         }
 
-        $is_operational = $this->is_operational_type( $notice['type'] );
-        if ( ! $this->storage->is_notice_eligible( $notice['id'], $notice['frequency'], $is_operational ) ) {
+        if ( ! $this->storage->is_notice_eligible( $notice['id'], $notice['frequency'], $this->is_operational_type( $notice['type'] ) ) ) {
             return;
         }
 
@@ -491,9 +435,8 @@ class Notices {
 
         $consent_due = $this->telemetry->should_prompt_for_consent();
 
-        $eligible    = $this->get_eligible_notices();
-        $top_notice  = $eligible[0] ?? null;
-        $notice_wins = $top_notice && ( ! $consent_due || $top_notice['priority'] > self::CONSENT_PRIORITY );
+        $top_notice  = $this->get_eligible_notices()[0] ?? null;
+        $notice_wins = $top_notice && ( ! $consent_due || $top_notice['priority'] > 90 );
 
         if ( $notice_wins ) {
             $this->render_notice( $top_notice );
@@ -514,11 +457,8 @@ class Notices {
         $this->handle_interaction( $notice['id'], 'impression', array( 'source' => $notice['source'] ) );
 
         $this->enqueue_custom_css( $notice );
-
-        $css_class  = $this->severity_class( $notice['type'] );
-        $notice_css_class = 'multivendorx-engagement-notice-' . $notice['id'];
         ?>
-        <div class="notice <?php echo esc_attr( $css_class ); ?> multivendorx-engagement-notice <?php echo esc_attr( $notice_css_class ); ?>">
+        <div class="notice <?php echo esc_attr( $this->is_operational_type( $notice['type'] ) ? 'notice-warning' : 'notice-info' ); ?> multivendorx-engagement-notice <?php echo esc_attr( 'multivendorx-engagement-notice-' . $notice['id'] ); ?>">
             <p><strong><?php echo esc_html( $notice['content']['title'] ); ?></strong></p>
             <p><?php echo esc_html( $notice['content']['description'] ); ?></p>
             <p>
@@ -534,8 +474,7 @@ class Notices {
                             <?php echo esc_html( $action['label'] ); ?>
                         </a>
                     <?php elseif ( 'dismiss' === $action['type'] ) : ?>
-                        <?php $dismiss_url = self::build_action_url( 'notice', $notice['id'], 'dismiss' ); ?>
-                        <a class="button button-link" href="<?php echo esc_url( $dismiss_url ); ?>">
+                        <a class="button button-link" href="<?php echo esc_url( self::build_action_url( 'notice', $notice['id'], 'dismiss' ) ); ?>">
                             <?php echo esc_html( $action['label'] ); ?>
                         </a>
                     <?php endif; ?>
@@ -578,16 +517,6 @@ class Notices {
     }
 
     /**
-     * Map a notice type to a WordPress admin-notice severity class.
-     *
-     * @param string $type Notice type.
-     * @return string
-     */
-    private function severity_class( $type ) {
-        return $this->is_operational_type( $type ) ? 'notice-warning' : 'notice-info';
-    }
-
-    /**
      * Whether a notice type is exempt from promotional frequency limits.
      *
      * @param string $type Notice type.
@@ -627,7 +556,7 @@ class Notices {
         check_admin_referer( self::ACTION );
 
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'You do not have permission to do this.', $this->events->text_domain() ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
+            wp_die( esc_html__( 'You do not have permission to do this.', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
         }
 
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- verified above via check_admin_referer().
@@ -642,8 +571,7 @@ class Notices {
             $this->handle_interaction( $notice_id, 'dismiss' );
         }
 
-        $redirect_url = wp_get_referer() ?: admin_url(); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found
-        wp_safe_redirect( $redirect_url );
+        wp_safe_redirect( wp_get_referer() ?: admin_url() ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found
         exit;
     }
 }

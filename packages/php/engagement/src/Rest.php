@@ -136,11 +136,11 @@ class Rest {
      * @return \WP_REST_Response|\WP_Error
      */
     public function post_interaction( \WP_REST_Request $request ) {
-        $notice_id   = $request->get_param( 'id' );
-        $interaction = sanitize_key( (string) $request->get_param( 'interaction' ) );
-        $payload     = (array) $request->get_param( 'payload' );
-
-        $result = $this->notices->handle_interaction( $notice_id, $interaction, $payload );
+        $result = $this->notices->handle_interaction(
+            $request->get_param( 'id' ),
+            sanitize_key( (string) $request->get_param( 'interaction' ) ),
+            (array) $request->get_param( 'payload' )
+        );
 
         if ( is_wp_error( $result ) ) {
             return $result;

@@ -46,7 +46,7 @@ class Communications {
 
 		$install_url = wp_nonce_url( self_admin_url( 'update.php?action=install-plugin&plugin=vulomail' ), 'install-plugin_vulomail' );
 
-		Engagement::instance()->notices()->request(
+		Engagement::instance()->notices->request(
 			array(
 				'kind'      => 'notice',
 				'id'        => 'catalogx_vulomail_promotion',

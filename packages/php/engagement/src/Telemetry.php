@@ -27,8 +27,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Telemetry {
 
-    const DISMISS_REMINDER_DAYS = 365;
-    const MAX_QUEUE_SIZE        = 100;
+    const MAX_QUEUE_SIZE = 100;
 
     /**
      * Shared storage instance.
@@ -121,7 +120,7 @@ class Telemetry {
             'dismissed',
             array(
                 'dismissed_at'  => time(),
-                'show_again_at' => time() + ( self::DISMISS_REMINDER_DAYS * DAY_IN_SECONDS ),
+                'show_again_at' => time() + ( 365 * DAY_IN_SECONDS ),
             )
         );
     }
@@ -176,7 +175,7 @@ class Telemetry {
 
     /**
      * Queue a minimized event as an optional-telemetry candidate. No-op without consent -
-     * checked again here even though dispatch_for() already validated the source, since
+     * checked again here even though dispatch() already validated the source, since
      * consent can change between the call and this write and must never be bypassed.
      *
      * @param string $event   Event name.
@@ -189,13 +188,11 @@ class Telemetry {
             return;
         }
 
-        $minimized = $this->minimize_payload( $payload );
-
         $data = $this->storage->get_data();
 
         $entry = array(
             'event'     => sanitize_key( $event ),
-            'payload'   => $minimized,
+            'payload'   => $this->minimize_payload( $payload ),
             'queued_at' => time(),
         );
 
@@ -312,23 +309,19 @@ class Telemetry {
      * Render the consent prompt - Accept/Decline/Not now, plain links. No JavaScript.
      */
     public function render_consent_prompt() {
-        $accept_url   = Notices::build_action_url( 'consent', '', 'accept' );
-        $decline_url  = Notices::build_action_url( 'consent', '', 'decline' );
-        $dismiss_url  = Notices::build_action_url( 'consent', '', 'dismiss' );
-        $text_domain  = $this->events->text_domain();
         ?>
         <div class="notice notice-info multivendorx-engagement-consent">
-            <p><strong><?php echo esc_html( __( 'Help us improve', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></strong></p>
-            <p><?php echo esc_html( __( 'Share anonymous usage data to help us improve. No personal or customer data is collected.', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></p>
+            <p><strong><?php echo esc_html( __( 'Help us improve', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></strong></p>
+            <p><?php echo esc_html( __( 'Share anonymous usage data to help us improve. No personal or customer data is collected.', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></p>
             <p>
-                <a class="button button-primary" style="margin-right: 6px;" href="<?php echo esc_url( $accept_url ); ?>">
-                    <?php echo esc_html( __( 'Accept', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                <a class="button button-primary" style="margin-right: 6px;" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'accept' ) ); ?>">
+                    <?php echo esc_html( __( 'Accept', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
-                <a class="button button-secondary" style="margin-right: 6px;" href="<?php echo esc_url( $decline_url ); ?>">
-                    <?php echo esc_html( __( 'Decline', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                <a class="button button-secondary" style="margin-right: 6px;" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'decline' ) ); ?>">
+                    <?php echo esc_html( __( 'Decline', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
-                <a class="button button-link" href="<?php echo esc_url( $dismiss_url ); ?>">
-                    <?php echo esc_html( __( 'Not now', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                <a class="button button-link" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'dismiss' ) ); ?>">
+                    <?php echo esc_html( __( 'Not now', $this->events->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
             </p>
         </div>
