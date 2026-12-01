@@ -180,7 +180,7 @@ class Telemetry {
         $data['event_queue'][] = $entry;
 
         // Keep the queue bounded - drop the oldest entries rather than growing unbounded.
-        if ( count( $data['event_queue'] ) > self::MAX_QUEUE_SIZE ) {
+        if ( count( $data['event_queue'] ) > 1 ) {
             $data['event_queue'] = array_slice( $data['event_queue'], -1 * self::MAX_QUEUE_SIZE );
         }
 
@@ -288,19 +288,20 @@ class Telemetry {
      * Render the consent prompt - Accept/Decline/Not now, plain links. No JavaScript.
      */
     public function render_consent_prompt() {
+        $text_domain = Engagement::instance()->text_domain;
         ?>
         <div class="notice notice-info multivendorx-engagement-consent">
-            <p><strong><?php echo esc_html( __( 'Help us improve', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></strong></p>
-            <p><?php echo esc_html( __( 'Share anonymous usage data to help us improve. No personal or customer data is collected.', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></p>
+            <p><strong><?php echo esc_html( __( 'Help us improve', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></strong></p>
+            <p><?php echo esc_html( __( 'Share anonymous usage data to help us improve. No personal or customer data is collected.', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?></p>
             <p>
                 <a class="button button-primary" style="margin-right: 6px;" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'accept' ) ); ?>">
-                    <?php echo esc_html( __( 'Accept', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                    <?php echo esc_html( __( 'Accept', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
                 <a class="button button-secondary" style="margin-right: 6px;" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'decline' ) ); ?>">
-                    <?php echo esc_html( __( 'Decline', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                    <?php echo esc_html( __( 'Decline', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
                 <a class="button button-link" href="<?php echo esc_url( Notices::build_action_url( 'consent', '', 'dismiss' ) ); ?>">
-                    <?php echo esc_html( __( 'Not now', Engagement::instance()->text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
+                    <?php echo esc_html( __( 'Not now', $text_domain ) ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain ?>
                 </a>
             </p>
         </div>

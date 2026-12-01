@@ -25,8 +25,6 @@ class Storage {
     const SETTINGS_OPTION = 'multivendorx_engagement_settings';
     const DATA_OPTION     = 'multivendorx_engagement_data';
 
-    const SCHEMA_VERSION = '1.0.0';
-
     /**
      * Default shape for `multivendorx_engagement_settings`.
      *
@@ -34,7 +32,7 @@ class Storage {
      */
     private static function default_settings() {
         return array(
-            'version'           => self::SCHEMA_VERSION,
+            'version'           => '1.0.0',
             'features'          => array(
                 'notices'   => true,
                 'campaigns' => true,
@@ -79,8 +77,8 @@ class Storage {
     public function get_settings() {
         $settings = $this->read_option( self::SETTINGS_OPTION, self::default_settings(), array( $this, 'save_settings' ) );
 
-        if ( empty( $settings['version'] ) || version_compare( $settings['version'], self::SCHEMA_VERSION, '<' ) ) {
-            $settings['version'] = self::SCHEMA_VERSION;
+        if ( empty( $settings['version'] ) || version_compare( $settings['version'], '1.0.0', '<' ) ) {
+            $settings['version'] = '1.0.0';
             $this->save_settings( $settings );
         }
 
