@@ -10,6 +10,7 @@ namespace Notifima;
 defined( 'ABSPATH' ) || exit;
 
 use MultivendorX\Engagement\Engagement;
+use MultivendorX\Engagement\Tracker;
 
 /**
  * Registers Notifima as the first consumer of the shared MultivendorX Engagement Framework.
@@ -38,6 +39,23 @@ class EngagementProvider {
      */
     public function register() {
         Engagement::instance()->register_provider( self::SOURCE, Notifima()->rest_namespace );
+
+        new Tracker(
+            array(
+                'plugin_id'            => self::SOURCE,
+                'plugin_version'       => Notifima()->version,
+                'vulocloud_url'        => NOTIFIMA_VULOCLOUD_URL,
+                'vulocloud_org_id'     => NOTIFIMA_VULOCLOUD_ORGANIZATION_ID,
+                'rest_namespace'       => Notifima()->rest_namespace,
+                'plugin_label'         => 'Notifima',
+                'pro_version'          => defined( 'NOTIFIMA_PRO_PLUGIN_VERSION' ) ? NOTIFIMA_PRO_PLUGIN_VERSION : '',
+                'plugin_file'          => Notifima()->plugin_path . 'product_stock_alert.php',
+                'plugin_base'          => Notifima()->plugin_base,
+                'vendor_script_handle' => 'notifima-components-script',
+                'admin_script_handle'  => 'notifima-admin-script',
+                'admin_style_handle'   => 'notifima-admin-style',
+            )
+        );
 
         $this->migrate_existing_consent();
 
@@ -120,16 +138,14 @@ class EngagementProvider {
 
     /**
      * Local, consent-independent usage milestone - dispatched daily alongside Tracker's own
-     * existing cron hook. Always runs (Path A); only queued for transmission if telemetry
-     * consent is currently accepted (Path B, handled inside EventManager/TelemetryManager).
+     * existing cron hook. Always runs; only actually queued for transmission if telemetry
+     * consent is currently accepted (checked inside TelemetryManager::queue_event()).
      */
     public function dispatch_feature_used_event() {
-        Engagement::instance()->events()->dispatch(
+        Engagement::instance()->dispatch_for(
+            self::SOURCE,
             'feature_used',
-            array(
-                'product' => self::SOURCE,
-                'feature' => 'stock_alerts',
-            )
+            array( 'feature' => 'stock_alerts' )
         );
     }
 
@@ -147,9 +163,6 @@ class EngagementProvider {
 
         update_option( 'notifima_engagement_setup_dispatched', 1, false );
 
-        Engagement::instance()->events()->dispatch(
-            'setup_completed',
-            array( 'product' => self::SOURCE )
-        );
+        Engagement::instance()->dispatch_for( self::SOURCE, 'setup_completed' );
     }
 }

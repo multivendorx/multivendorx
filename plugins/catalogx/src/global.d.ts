@@ -119,4 +119,5 @@ declare global {
     var quoteCart: QuoteCart;
     var quoteButton: QuoteButton;
     var addToQuoteCart: AddToQuoteCart;
+    var ajaxurl: string;
 }

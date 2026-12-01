@@ -10,7 +10,6 @@ namespace Notifima;
 defined( 'ABSPATH' ) || exit;
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use Notifima\Discovery\Communications as DiscoveryCommunications;
-use Notifima\Discovery\Tracker;
 use Notifima\RestAPI\Rest;
 
 /**
@@ -195,7 +194,6 @@ class Notifima {
         $this->container['frontendScripts'] = new FrontendScripts();
         $this->container['communications']    = new Communications();
         $this->container['discoveryCommunications'] = new DiscoveryCommunications();
-        $this->container['tracker']           = new Tracker();
         $this->container['engagement']        = new EngagementProvider();
         $this->container['vuloform']          = new Integrations\VuloForm\Integration();
         $this->container['vulomail']          = new Integrations\PluginInstaller(

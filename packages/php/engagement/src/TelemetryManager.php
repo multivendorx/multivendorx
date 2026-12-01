@@ -175,12 +175,16 @@ class TelemetryManager {
     }
 
     /**
-     * Queue a minimized event as an optional-telemetry candidate. No-op without consent.
+     * Queue a minimized event as an optional-telemetry candidate. No-op without consent -
+     * checked again here even though dispatch_for() already validated the source, since
+     * consent can change between the call and this write and must never be bypassed.
      *
      * @param string $event   Event name.
      * @param array  $payload Event payload (already expected to exclude PII by the caller).
+     * @param string $source  Registered provider slug attributing this event, if any - added
+     *                        as the envelope's own 'product' field, $payload is never touched.
      */
-    public function queue_event( $event, array $payload ) {
+    public function queue_event( $event, array $payload, $source = '' ) {
         if ( ! $this->has_valid_consent() ) {
             return;
         }
@@ -189,11 +193,17 @@ class TelemetryManager {
 
         $data = $this->storage->get_data();
 
-        $data['event_queue'][] = array(
+        $entry = array(
             'event'     => sanitize_key( $event ),
             'payload'   => $minimized,
             'queued_at' => time(),
         );
+
+        if ( $source ) {
+            $entry['product'] = sanitize_key( $source );
+        }
+
+        $data['event_queue'][] = $entry;
 
         // Keep the queue bounded - drop the oldest entries rather than growing unbounded.
         if ( count( $data['event_queue'] ) > self::MAX_QUEUE_SIZE ) {

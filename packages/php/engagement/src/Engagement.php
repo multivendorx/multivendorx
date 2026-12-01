@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  *     Engagement::instance()->register_provider( 'your-plugin-slug', 'your-plugin-slug/v1' );
  *     Engagement::instance()->notices()->request( [ 'kind' => 'notice', ... ] );
  *     Engagement::instance()->notices()->request( [ 'kind' => 'campaign', ... ] );
- *     Engagement::instance()->events()->dispatch( 'setup_completed', [ ... ] );
+ *     Engagement::instance()->dispatch_for( 'your-plugin-slug', 'setup_completed', [ ... ] );
  *
  * @package MultivendorX\Engagement
  */
@@ -68,6 +68,16 @@ class Engagement {
     private $registered_namespaces = array();
 
     /**
+     * Registered providers, keyed by plugin slug - the slug passed to register_provider(),
+     * value is that provider's own REST namespace. Used by dispatch_for() to validate a source
+     * before attributing an event to it, so a typo'd/unregistered slug can't silently queue
+     * telemetry under a product name nothing ever registered.
+     *
+     * @var array<string, string>
+     */
+    private $providers = array();
+
+    /**
      * Text domain used for the framework's own UI strings (consent prompt, permission-denied
      * message, VuloCloud transport errors) - the first registered provider's slug, since free
      * plugin slugs are also their text domain (see i18n.md). Framework UI only ever renders for
@@ -104,17 +114,53 @@ class Engagement {
     }
 
     /**
-     * Run local listeners, then queue the event for optional telemetry.
+     * Run local listeners, then queue the event for optional telemetry. No product attribution -
+     * use dispatch_for() when the caller is a registered provider and wants its events attributed.
+     * Kept working as-is for backward compatibility with existing callers.
      *
      * @param string $event   Event name.
      * @param array  $payload Event payload.
      */
     public function dispatch( $event, array $payload = array() ) {
+        $this->run_listeners( $event, $payload );
+        $this->telemetry->queue_event( $event, $payload );
+    }
+
+    /**
+     * Same as dispatch(), but attributes the event to a specific registered provider - the
+     * source is passed as a separate argument, never written into $payload, so local listeners
+     * keep receiving exactly the payload the caller gave them. Unlike a mutable "current plugin"
+     * property, this is safe when multiple plugins' hooks run in the same request: each call
+     * states its own source explicitly, nothing is left to ambient/global state.
+     *
+     * @param string $source  Plugin slug previously passed to register_provider().
+     * @param string $event   Event name.
+     * @param array  $payload Event payload - unchanged, no 'product' key added here.
+     * @return true|\WP_Error True on success, WP_Error if $source was never registered.
+     */
+    public function dispatch_for( $source, $event, array $payload = array() ) {
+        $source = sanitize_key( $source );
+
+        if ( ! isset( $this->providers[ $source ] ) ) {
+            return new \WP_Error( 'engagement_unregistered_source', 'Source is not a registered provider.' );
+        }
+
+        $this->run_listeners( $event, $payload );
+        $this->telemetry->queue_event( $event, $payload, $source );
+
+        return true;
+    }
+
+    /**
+     * Shared listener-running step for dispatch() and dispatch_for().
+     *
+     * @param string $event   Event name.
+     * @param array  $payload Event payload, passed through unchanged.
+     */
+    private function run_listeners( $event, array $payload ) {
         foreach ( $this->listeners[ $event ] ?? array() as $callback ) {
             call_user_func( $callback, $payload );
         }
-
-        $this->telemetry->queue_event( $event, $payload );
     }
 
     /**
@@ -145,10 +191,14 @@ class Engagement {
      * @param string $rest_namespace Plugin's own REST namespace, e.g. 'your-plugin-slug/v1'.
      */
     public function register_provider( $source, $rest_namespace ) {
+        $source = sanitize_key( $source );
+
         $activated_option = $source . '_engagement_activated_at';
         if ( ! get_option( $activated_option ) ) {
             update_option( $activated_option, time(), false );
         }
+
+        $this->providers[ $source ] = $rest_namespace;
 
         if ( ! $this->text_domain ) {
             $this->text_domain = $source;
