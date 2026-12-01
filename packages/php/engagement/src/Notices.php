@@ -168,7 +168,9 @@ class Notices {
      * Single entry point for both kinds of definition - `$definition['kind']` picks which:
      * `'notice'` is validated and added to the queue immediately if eligible; `'campaign'` is
      * registered and only turned into a queued notice once its trigger event fires and it's
-     * found eligible (see evaluate()).
+     * found eligible (see evaluate()). Dispatches to register_notice()/register_campaign() by
+     * name rather than an if/else - safe because $kind is already checked against self::KINDS,
+     * so it can only ever be one of the two method names that actually exist.
      *
      * @param array $definition Notice or campaign definition - see class docblock.
      * @return bool|\WP_Error True on success, WP_Error on validation failure.
@@ -180,11 +182,7 @@ class Notices {
             return new \WP_Error( 'engagement_invalid_kind', "Request requires 'kind' to be 'notice' or 'campaign'." );
         }
 
-        if ( 'campaign' === $kind ) {
-            return $this->register_campaign( $definition );
-        }
-
-        return $this->request_notice( $definition );
+        return $this->{"register_$kind"}( $definition );
     }
 
     /**
@@ -193,7 +191,7 @@ class Notices {
      * @param array $notice Notice definition.
      * @return bool|\WP_Error True on success, WP_Error on validation failure.
      */
-    private function request_notice( array $notice ) {
+    private function register_notice( array $notice ) {
         $normalized = $this->normalize( $notice );
 
         if ( is_wp_error( $normalized ) ) {
@@ -298,7 +296,7 @@ class Notices {
             return;
         }
 
-        $this->request_notice(
+        $this->register_notice(
             array(
                 'id'        => $notice_id,
                 'type'      => $campaign['type'] ?? 'product_discovery',
