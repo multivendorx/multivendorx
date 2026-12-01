@@ -74,6 +74,80 @@ for (const file of includeFiles) {
 	);
 }
 
+// A `path` repository's url is relative to the plugin root, but composer runs below in
+// `release/<slug>/` -- rewrite those to absolute paths so they still resolve. The same relative
+// url is also pinned into composer.lock (each path package's `dist.url`, read back under
+// `transport-options.relative: true`), so that needs the same rewrite or `composer install`
+// resolves it against the lock file's own (wrong) location instead of composer.json's. Both
+// copies are removed right after the install, so reformatting them here is harmless.
+const absolutizePathRepoUrl = (url) =>
+	path.isAbsolute(url)
+		? url
+		: path.resolve(
+				pluginRoot,
+				url
+			);
+
+const rewriteJsonFile = (file, rewrite) => {
+	if (!fs.existsSync(file)) {
+		return;
+	}
+
+	fs.writeJsonSync(
+		file,
+		rewrite(fs.readJsonSync(file)),
+		{ spaces: 4 }
+	);
+};
+
+rewriteJsonFile(
+	path.join(buildDir, 'composer.json'),
+	(composer) => ({
+		...composer,
+		repositories: (composer.repositories || []).map(
+			(repository) =>
+				repository?.type === 'path'
+					? {
+							...repository,
+							url: absolutizePathRepoUrl(
+								repository.url
+							)
+						}
+					: repository
+		)
+	})
+);
+
+rewriteJsonFile(
+	path.join(buildDir, 'composer.lock'),
+	(lock) => {
+		const absolutizeLockedPackages = (packages) =>
+			(packages || []).map((pkg) =>
+				pkg?.dist?.type === 'path'
+					? {
+							...pkg,
+							dist: {
+								...pkg.dist,
+								url: absolutizePathRepoUrl(
+									pkg.dist.url
+								)
+							}
+						}
+					: pkg
+			);
+
+		return {
+			...lock,
+			packages: absolutizeLockedPackages(
+				lock.packages
+			),
+			'packages-dev': absolutizeLockedPackages(
+				lock['packages-dev']
+			)
+		};
+	}
+);
+
 execSync(
 	'composer install --no-dev --optimize-autoloader',
 	{

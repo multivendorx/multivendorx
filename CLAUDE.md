@@ -14,6 +14,9 @@ multivendorx/
 │   ├── moowoodle/        free-tier Moodle bridge
 │   └── notifima/         free-tier notification plugin
 ├── packages/js/zyra/     shared React component library — "zyra": "workspace:*" in every plugin's package.json
+├── packages/php/integrations/   shared VuloForm/VuloMail integration base classes (namespace VuloLabs\Integrations\),
+│                                consumed via a composer `path` repository by the 6 multivendorx/catalogx/notifima
+│                                plugins (free + Pro); moowoodle has no VuloForm/VuloMail integration
 ├── DEVELOPER-DOC.md      one-time env setup + new-plugin bootstrap recipe (composer, phpcs, PHPUnit scaffold)
 ├── README.md             currently a placeholder (one line) — not a source of truth
 └── SECURITY.md           currently the unfilled GitHub template — not a real, maintained policy

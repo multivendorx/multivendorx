@@ -11,6 +11,15 @@
         }
     ],
     "minimum-stability": "dev",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../packages/php/integrations",
+            "options": {
+                "symlink": false
+            }
+        }
+    ],
     "autoload": {
         "psr-4": {
             "CatalogX\\": [
@@ -20,7 +29,8 @@
         }
     },
     "require": {
-        "php": ">=8.0"
+        "php": ">=8.0",
+        "multivendorx/integrations": "*"
     },
     "config": {
         "platform": {

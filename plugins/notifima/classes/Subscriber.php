@@ -426,12 +426,17 @@ class Subscriber {
             }
         }
 
-        $merge_tags = array(
-            '{site_title}'     => get_bloginfo( 'name' ),
-            '{product_name}'   => $product->get_name(),
-            '{product_price}'  => wp_strip_all_tags( wc_price( wc_get_price_to_display( $product ) ) ),
-            '{product_url}'    => $product->get_permalink(),
-            '{customer_email}' => $customer_email,
+        $merge_tags = apply_filters(
+            'notifima_subscriber_confirmation_email_merge_tags',
+            array(
+                '{site_title}'     => get_bloginfo( 'name' ),
+                '{product_name}'   => $product->get_name(),
+                '{product_price}'  => wp_strip_all_tags( wc_price( wc_get_price_to_display( $product ) ) ),
+                '{product_url}'    => $product->get_permalink(),
+                '{customer_email}' => $customer_email,
+            ),
+            $product->get_id(),
+            $customer_email
         );
 
         // Trigger the additional email.

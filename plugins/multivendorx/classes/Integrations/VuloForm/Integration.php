@@ -9,6 +9,7 @@ namespace MultiVendorX\Integrations\VuloForm;
 
 use MultiVendorX\Integrations\PluginInstaller;
 use MultiVendorX\Utill;
+use VuloLabs\Integrations\VuloFormIntegration;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  * form id and the install-state check, both localized as plain values via
  * `get_admin_localize_data()` rather than fetched.
  */
-class Integration {
+class Integration extends VuloFormIntegration {
 
     /**
      * Integration constructor.
@@ -42,8 +43,9 @@ class Integration {
             }
         );
         new Templates();
+        new LoginField();
 
-        add_action( 'vuloform_submission_created', array( $this, 'maybe_register_store' ), 10, 3 );
+        add_action( 'vuloform_submission_created', array( $this, 'maybe_register_store' ), 10, 4 );
     }
 
     /**
@@ -53,38 +55,20 @@ class Integration {
      * @return array {installed, plugin_url, can_activate, form_id}
      */
     public static function get_admin_localize_data() {
-        // "Installed" (active) means VuloForm's classes autoload -- they only do while active.
-        $installed = class_exists( '\VuloForm\VuloForm' );
-
-        if ( $installed ) {
-            return array(
-                'installed'    => true,
-                'plugin_url'   => '',
-                'can_activate' => false,
-                'form_id'      => Migration::ensure_form(),
-            );
-        }
-
-        $plugin_file  = 'vuloform/vuloform.php';
-        $file_present = file_exists( WP_PLUGIN_DIR . '/' . $plugin_file );
-
-        return array(
-            'installed'    => false,
-            'plugin_url'   => $file_present
-                ? wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . $plugin_file ), 'activate-plugin_' . $plugin_file )
-                : admin_url( 'plugin-install.php?s=VuloForm&tab=search&type=term' ),
-            'can_activate' => $file_present,
-            'form_id'      => 0,
-        );
+        return self::build_install_state( array( Migration::class, 'ensure_form' ) );
     }
 
     /**
      * @param int   $submission_id VuloForm submission id (unused -- matching is on form id).
      * @param array $values        Field key => submitted value.
      * @param array $form          The VuloForm form (id, title, status, schema, ...).
+     * @param int   $user_id       `get_current_user_id()` as resolved by `PublicForms::submit()`
+     *                             -- 0 unless the embed itself carried a `restNonce` (see
+     *                             `Renderer::render()`/`registrationForm.tsx`'s `nonce` prop),
+     *                             since VuloForm's submit request otherwise runs fully anonymous.
      * @return void
      */
-    public function maybe_register_store( $submission_id, $values, $form ) {
+    public function maybe_register_store( $submission_id, $values, $form, $user_id ) {
         $configured_form_id = (int) MultiVendorX()->setting->get_setting( 'vuloform_store_registration_form_id', 0 );
 
         if ( ! $configured_form_id || $configured_form_id !== (int) $form['id'] ) {
@@ -97,8 +81,10 @@ class Integration {
             $body[ $key ] = is_scalar( $value ) ? sanitize_text_field( (string) $value ) : $value;
         }
 
+        MultiVendorX()->current_user    = wp_set_current_user( $user_id );
+        MultiVendorX()->current_user_id = $user_id;
+
         $request = new \WP_REST_Request( 'POST', '/' . MultiVendorX()->rest_namespace . '/stores' );
-        // No X-WP-Nonce header available here, so issue one for this same request.
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
         // Matches the header the old FormViewer-based submission sent -- create_item() returns
         // the applicant's own existing registration data under this flag.

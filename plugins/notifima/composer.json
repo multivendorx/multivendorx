@@ -15,6 +15,7 @@
         {
             "type": "path",
             "url": "../../packages/engagement/php",
+            "url": "../../packages/php/integrations",
             "options": {
                 "symlink": false
             }
@@ -28,6 +29,7 @@
     "require": {
         "php": ">=8.0",
         "multivendorx/engagement": "*"
+        "multivendorx/integrations": "*"
     },
     "config": {
         "platform": {

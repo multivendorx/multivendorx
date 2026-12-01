@@ -331,7 +331,7 @@ export default {
             key: 'marketing_setup',
             type: 'sequential-task-executor',
             variant: true,
-            apilink: 'marketing-integrations',
+            apilink: 'subscriber-sync',
             buttonText: 'Start',
             buttonIcon: 'centralized-connections',
             label: __('Marketing integration setup', 'notifima'),
