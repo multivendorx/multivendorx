@@ -113,7 +113,7 @@ class RESTController {
      */
     public function permissions_check( \WP_REST_Request $request ) {
         if ( ! current_user_can( 'manage_options' ) ) {
-			return false;
+            return false;
         }
 
         $nonce = $request->get_header( 'X-WP-Nonce' );

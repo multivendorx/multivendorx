@@ -53,6 +53,7 @@ class Communications {
 					'title'       => __( 'Improve your email deliverability with VuloMail', 'notifima' ),
 					'description' => __( 'Track outgoing emails, monitor email delivery, and quickly identify failed notifications with VuloMail.', 'notifima' ),
 					'layout'      => 'card',
+					'css'         => $this->get_vulomail_notice_css(),
 				),
 				'actions'   => array(
 					array(
@@ -74,11 +75,40 @@ class Communications {
 					),
 				),
 				'frequency' => array(
-					'max_impressions' => 1,
+					'max_impressions' => 2,
 					'cooldown_days'   => 365,
 				),
 			)
 		);
+	}
+
+	/**
+	 * Styling for this notice, scoped to its own wrapper class (Manager wraps every rendered
+	 * notice in `multivendorx-engagement-notice-{id}`) - ported from the purple VuloMail
+	 * branding classes/Communications.php's now-removed standalone notice used to ship inline.
+	 * Targets Manager::render_notice()'s generic markup directly (its two `<p>` tags and the
+	 * action `<a>` elements) rather than custom classes, since that markup is shared by every
+	 * notice the framework renders.
+	 *
+	 * @return string
+	 */
+	private function get_vulomail_notice_css() {
+		return '
+			.multivendorx-engagement-notice-notifima_vulomail_promotion { border-left-color: #5007aa; }
+			.multivendorx-engagement-notice-notifima_vulomail_promotion p:last-of-type a.button-secondary:first-of-type {
+				border-color: #5007aa; background: #5007aa; color: #fff; font-weight: 600;
+			}
+			.multivendorx-engagement-notice-notifima_vulomail_promotion p:last-of-type a.button-secondary:first-of-type:hover,
+			.multivendorx-engagement-notice-notifima_vulomail_promotion p:last-of-type a.button-secondary:first-of-type:focus {
+				border-color: #3f0588; background: #3f0588; color: #fff;
+			}
+			.multivendorx-engagement-notice-notifima_vulomail_promotion p:last-of-type a.button-secondary:nth-of-type(2) {
+				border: none; background: none; box-shadow: none; color: #5007aa; font-weight: 600; text-decoration: none;
+			}
+			.multivendorx-engagement-notice-notifima_vulomail_promotion p:last-of-type a.button-secondary:nth-of-type(2):hover {
+				text-decoration: underline;
+			}
+		';
 	}
 
 	/**

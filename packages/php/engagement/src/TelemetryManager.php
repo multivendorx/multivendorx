@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * Transmission: transmit_queued_events() posts the queue to whatever endpoint the
  * `multivendorx_engagement_telemetry_endpoint` filter returns. If no endpoint is configured,
  * `multivendorx_engagement_telemetry_batch_ready` fires instead so a plugin with its own
- * transport (e.g. a plugin's own VuloCloudClient instance) can send the batch itself.
+ * transport (e.g. a plugin's own Tracker instance) can send the batch itself.
  *
  * @package MultivendorX\Engagement
  */

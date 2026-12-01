@@ -341,6 +341,10 @@ class Manager {
                 'title'       => wp_strip_all_tags( $notice['content']['title'] ),
                 'description' => wp_strip_all_tags( $notice['content']['description'] ),
                 'layout'      => $layout,
+                // Raw CSS, not sanitized as text - the caller is trusted plugin code, same trust
+                // level as any other PHP it ships, not end-user input. Scope selectors to the
+                // notice's own wrapper class (see render_notice()) to avoid bleeding into other notices.
+                'css'         => isset( $notice['content']['css'] ) ? (string) $notice['content']['css'] : '',
             ),
             'actions'   => array_map(
                 static function ( $action ) {
@@ -469,9 +473,12 @@ class Manager {
     private function render_notice( array $notice ) {
         $this->handle_interaction( $notice['id'], 'impression', array( 'source' => $notice['source'] ) );
 
-        $css_class = $this->severity_class( $notice['type'] );
+        $this->enqueue_custom_css( $notice );
+
+        $css_class  = $this->severity_class( $notice['type'] );
+        $notice_css_class = 'multivendorx-engagement-notice-' . $notice['id'];
         ?>
-        <div class="notice <?php echo esc_attr( $css_class ); ?> multivendorx-engagement-notice">
+        <div class="notice <?php echo esc_attr( $css_class ); ?> multivendorx-engagement-notice <?php echo esc_attr( $notice_css_class ); ?>">
             <p><strong><?php echo esc_html( $notice['content']['title'] ); ?></strong></p>
             <p><?php echo esc_html( $notice['content']['description'] ); ?></p>
             <p>
@@ -496,6 +503,30 @@ class Manager {
             </p>
         </div>
         <?php
+    }
+
+    /**
+     * Enqueue a notice's own custom CSS, if it supplied one - same technique CatalogX's
+     * Communications::enqueue_notice_script() already uses for its VuloMail notice
+     * (wp_register_style() with no source file, then wp_add_inline_style()), just generalized
+     * here so any notice/campaign requester can opt in instead of reimplementing it per plugin.
+     * One style handle per notice id, so two different notices' CSS never collide or re-enqueue.
+     *
+     * @param array $notice Normalized notice, as built by normalize().
+     */
+    private function enqueue_custom_css( array $notice ) {
+        if ( empty( $notice['content']['css'] ) ) {
+            return;
+        }
+
+        $handle = 'multivendorx-engagement-notice-' . $notice['id'];
+
+        if ( ! wp_style_is( $handle, 'registered' ) ) {
+            wp_register_style( $handle, false, array(), false );
+        }
+
+        wp_enqueue_style( $handle );
+        wp_add_inline_style( $handle, $notice['content']['css'] );
     }
 
     /**
