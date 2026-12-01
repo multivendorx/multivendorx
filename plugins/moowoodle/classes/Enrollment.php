@@ -268,10 +268,6 @@ class Enrollment {
 
 			$course_names = array_map( 'esc_html', $email_payload['course'] );
 
-			$support_email = sanitize_email(
-				'support@' . wp_parse_url( home_url(), PHP_URL_HOST )
-			);
-
 			$reset_notice = get_user_meta(
 				$user ? $user->ID : 0,
 				Util::MOOWOODLE_USER_META['password_reset'],
@@ -291,7 +287,7 @@ class Enrollment {
 					'{password_reset_notice}' => $reset_notice,
 					'{courses}'               => implode( ', ', $course_names ),
 					'{my_courses_url}'        => esc_url( wc_get_page_permalink( 'myaccount' ) . 'my-courses/' ),
-					'{support_email}'         => esc_attr( $support_email ),
+					'{support_email}'         => sanitize_email( get_option( 'admin_email' ) ),
 				)
 			);
 		}
