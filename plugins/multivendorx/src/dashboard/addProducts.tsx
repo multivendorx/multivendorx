@@ -98,6 +98,44 @@ const AddProduct = () => {
 		}));
 	};
 
+	// The gallery uploader only offers its "Add Gallery Image" button while the
+	// gallery is empty; once an image is in, it shows Remove/Replace only. Open
+	// the same WordPress media picker here and append the picks, so a store can
+	// keep adding images without deleting the ones it has (issue #2473).
+	const addGalleryImages = () => {
+		if (typeof wp === 'undefined' || !wp.media) {
+			return;
+		}
+		const frame = wp.media({
+			title: __('Select or Upload File', 'multivendorx'),
+			button: {
+				text: __('Use this file', 'multivendorx'),
+			},
+			multiple: true,
+		});
+
+		frame.on('select', () => {
+			const selected = frame
+				.state()
+				.get('selection')
+				.toJSON()
+				.map((attachment) => ({
+					id: attachment.id,
+					src: attachment.url,
+					thumbnail: attachment.url,
+				}));
+
+			setGalleryImages((prev) => [
+				...prev,
+				...selected.filter(
+					(img) => !prev.some((existing) => existing.id === img.id)
+				),
+			]);
+		});
+
+		frame.open();
+	};
+
 	const createProduct = () => {
 		const imagePayload = [];
 
@@ -889,6 +927,21 @@ const AddProduct = () => {
 												setGalleryImages(formatted);
 											}}
 										/>
+										{galleryImages.length > 0 && (
+											<ButtonInput
+												buttons={[
+													{
+														icon: 'plus',
+														text: __(
+															'Add Gallery Image',
+															'multivendorx'
+														),
+														color: 'purple',
+														onClick: addGalleryImages,
+													},
+												]}
+											/>
+										)}
 									</FormGroupComponent>
 								)}
 
